@@ -1,0 +1,43 @@
+name: Readability
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'content/posts/**'
+      - 'scripts/check-readability.sh'
+      - 'scripts/readability-baseline.txt'
+      - 'scripts/lib/**' # the checker sources lib/frontmatter.sh for tldr and showToc
+      - 'docs/readability.md'
+      - '.github/workflows/readability.yml'
+  pull_request:
+    paths:
+      - 'content/posts/**'
+      - 'scripts/check-readability.sh'
+      - 'scripts/readability-baseline.txt'
+      - 'scripts/lib/**'
+      - 'docs/readability.md'
+      - '.github/workflows/readability.yml'
+
+permissions:
+  contents: read
+
+# This job is blocking, unlike the Vale and Claude prose reviews in prose.yml
+# and prose-review.yml. Those judge style, where a false positive is common and
+# a human should make the call, so they only advise. This gate counts words
+# against fixed thresholds (docs/readability.md): a finding is reproducible
+# with `make readability` and its fix is mechanical. Posts that predate the
+# standard are grandfathered in scripts/readability-baseline.txt, so only new
+# posts, and baselined posts that have become clean (the ratchet), can fail it.
+jobs:
+  readability:
+    name: Readability gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Bash and awk only, so no mise install. GITHUB_ACTIONS=true makes the
+      # checker emit ::error/::warning annotations on the diff and append a
+      # per-post metrics table to the run summary.
+      - name: Check readability (blocking)
+        run: bash scripts/check-readability.sh
