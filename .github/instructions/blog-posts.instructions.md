@@ -68,7 +68,7 @@ listicle.
 ## Voice
 
 The target tone is clear, explanatory, fun, whimsical, honest and open. The
-author takes the technical material seriously and does not take himself
+author takes the technical material seriously and does not take themselves
 seriously. First person, contractions, humour, asides, the odd emoji and
 honest hedging ("I'm not sure", "this is a proof of concept") are all on-tone.
 
