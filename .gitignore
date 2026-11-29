@@ -44,11 +44,13 @@ tmp/!CLAUDE.md
 !.claude/commands/
 !.claude/commands/*.md
 
-# Vale styles: commit our own rules under styles/Slop/ and styles/config/,
-# ignore third-party packages fetched via `vale sync`.
+# Vale styles: commit our own rules under styles/Slop/, styles/Readability/
+# and styles/config/, ignore third-party packages fetched via `vale sync`.
 styles/*
 !styles/Slop/
 !styles/Slop/**
+!styles/Readability/
+!styles/Readability/**
 !styles/config/
 !styles/config/**
 
