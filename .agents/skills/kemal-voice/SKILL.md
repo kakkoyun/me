@@ -1,17 +1,23 @@
 ---
 name: kemal-voice
-description: Author voice and prose-quality guide for Kemal Akkoyun's blog. Triggers when editing or creating files under content/posts/, content/talks/, or content/notes/, and on any task involving writing, drafting, editing, reviewing, or rewriting blog posts on this repo. Encodes the target tone (clear, explanatory, fun, whimsical, honest, open), the story structure posts follow (references/story-playbook.md), signature moves from earlier posts, banned AI-slop vocabulary, formulaic openers, and patterns to scrutinize (em-dash density, negative parallelism, triadic rhythm).
+description: Author voice and prose-quality guide for Kemal Akkoyun's blog. Triggers when editing or creating files under content/posts/, content/talks/, or content/notes/, and on any task involving writing, drafting, editing, reviewing, or rewriting blog posts on this repo. Encodes the target tone (clear, explanatory, fun, whimsical, honest, open), the story structure posts follow (references/story-playbook.md), signature moves from earlier posts, how to shape a post for skimming readers (references/readable-structure.md), banned AI-slop vocabulary, formulaic openers, and patterns to scrutinize (em-dash density, negative parallelism, triadic rhythm).
 ---
 
 # Kemal voice guide
 
 Loaded when working on prose in `content/posts/`, `content/talks/`, or `content/notes/`. Use alongside [REVIEW.md](../../../REVIEW.md) and the Vale rules in `styles/Slop/`.
 
-This file is about words and tone. **Before drafting or restructuring a post, read [references/story-playbook.md](references/story-playbook.md)**: it covers how a post is built (opening, running thread, foreshadowing, introducing and explaining code blocks, sources, what to cut, signature moves, whimsy budget, tooling gotchas).
+This file is about words and tone. **Before drafting or restructuring a post, read [references/story-playbook.md](references/story-playbook.md)**: it covers how a post is built (opening, running thread, foreshadowing, introducing and explaining code blocks, sources, what to cut, signature moves, whimsy budget, tooling gotchas). For the shape of the page, headings, paragraph breaks, highlights and the `tldr`, read [references/readable-structure.md](references/readable-structure.md).
 
 ## Story and flow in one paragraph
 
 Tell it as something we do together, not as a list of facts. Open with prose and a concrete experiment, promise the journey, then climb one step per section, ending each with a connection sentence that leads into the next. Carry one running thread through the post, plant things early and pay them off out loud. Introduce every code block before it and explain it after. Link sources inline. Cut whatever is true but doesn't move the story, and keep it in a backup document instead. End with something to try and a crescendo, never a summary.
+
+## Scannability
+
+Posts are written for readers with ADHD, which means for everyone reading on a phone between two other things. The standard is [docs/readability.md](../../../docs/readability.md) and `make readability` enforces the countable part; [references/readable-structure.md](references/readable-structure.md) shows the craft in this voice, with before-and-after examples. In short: put the point first, split a paragraph where the idea turns, write headings that say what the section delivers, put at most one `==mark==` per section on the load-bearing phrase, give long posts a `tldr`, and keep lists for steps and sets.
+
+This does not fight "story over completeness". Chunking serves the story, a post never becomes a listicle, emphasis marks one phrase, and a heading is a signpost written in the same voice as the prose.
 
 ## Tone target
 
@@ -111,7 +117,8 @@ When asked to edit or review a draft, do these in order:
 5. **Scan for "it's not X, it's Y" parallelism.** Is the contrast actually load-bearing, or is it just rhetorical scaffolding? If the latter, rewrite as a direct statement.
 6. **Check tone match against category.** Does a `deep-dive` start with a problem? Does a `reflection` admit uncertainty? Does the post sound like the author or like a marketing one-pager?
 7. **Check the story.** Does it read as something we do together, or as a schematic list of facts? Is every code block introduced and explained? Is there a running thread, and is it paid off? Are there captions, reference lists or asides that distract from the story? (See [references/story-playbook.md](references/story-playbook.md).)
-8. **Cap inline suggestions at 5.** Add one summary verdict (`ship` / `minor edits` / `revise`) with the top reason.
+8. **Check scannability.** Read `make readability` output instead of counting words. Then check by eye what it can't count: point first, headings that signpost, one idea per paragraph, marks on the load-bearing phrase, `tldr` items the body delivers, lists only for sequences. (See [references/readable-structure.md](references/readable-structure.md).)
+9. **Cap inline suggestions at 5.** Add one summary verdict (`ship` / `minor edits` / `revise`) with the top reason.
 
 ## Authoring checklist (when drafting, not just editing)
 
@@ -124,4 +131,5 @@ When asked to edit or review a draft, do these in order:
 7. Link sources inline on the words they support. Every quote verbatim, every number from a real run.
 8. End on something to try and a short crescendo, a trade-off, or an open question. Not on a summary paragraph.
 9. Always include a `blog` tag. Categories is a single-value list.
-10. Run `vale <file>` (or `make prose`) before opening a PR.
+10. Shape it for skimming readers: headings that signpost, the point first in every paragraph, at most one `==mark==` per section. When the draft is done, write the `tldr` from it; long posts need one.
+11. Run `vale <file>` (or `make prose`) and `make readability` before opening a PR. If you fixed a post listed in `scripts/readability-baseline.txt`, delete its line in the same commit.

@@ -108,12 +108,17 @@ output if available.]
 
 [Explain the underlying cause and why the fix resolves it. Be specific about
 the root cause, not just "this fixes it".]
-
-## TL;DR (optional)
-
-[Include only if the fix is a single command or one-liner worth calling out
-for readers who scan. Skip if the fix is multi-step or context-dependent.]
 ~~~
+
+If the fix is a single command or one-liner worth calling out for readers who
+scan, put it in a one-item `tldr:` list in the frontmatter instead of a
+`## TL;DR` section at the end: the site renders it as a TL;DR box at the top
+of the post, where a skimming reader looks first. Skip it if the fix is
+multi-step or context-dependent.
+
+Keep it skimmable (`.agents/skills/kemal-voice/references/readable-structure.md`):
+put the point first in every paragraph, start a new paragraph where the idea
+turns, and keep numbered steps for the fix itself, not for the story around it.
 
 Keep the tone direct and technical. Permit humour; a wry aside or
 self-deprecating one-liner is on-tone. End on a trade-off or open question
@@ -144,6 +149,8 @@ tags:
   - blog
 showToc: false
 tocOpen: false
+# tldr:      # optional here; one line, only for a one-command fix
+#   - "..."
 ---
 ```
 
@@ -154,6 +161,7 @@ Rules:
 - Set `showToc: false` — these are short posts.
 - Set `draft: true` — never publish directly from this workflow.
 - Do not quote scalar YAML values (dates, booleans).
+- If the body ever reaches `READABILITY_TLDR_WORDS=1000` words, the readability gate requires a `tldr` (RD003); a blogmentation that long is a hint to cut instead.
 
 ### 5. Cross-reference with Obsidian daily note (optional)
 
@@ -192,7 +200,8 @@ Show:
 - Brief summary of the post content
 - Things 3 task (if created)
 - Reminder: post is set to `draft: true`
-- Suggestion: run `make prose` before opening a PR
+- The result of `bash scripts/check-readability.sh content/posts/<slug>.md`, run from `~/Vaults/blog`, with any error fixed first
+- Suggestion: run `make prose` and `make readability` before opening a PR
 
 ---
 
