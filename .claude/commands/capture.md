@@ -41,6 +41,20 @@ there, passing the remainder of `$ARGUMENTS` as the skill's `$ARGUMENTS`.
   (session-log review, candidate list, no auto-drafting).
 - Otherwise → the skill enters **single-topic capture** mode.
 
+## Before handing over a draft
+
+Every captured draft goes through the same two checks, run from the blog
+repository:
+
+```bash
+make prose          # Vale; fix errors, read the rest
+make readability    # the readability gate (docs/readability.md); 0 errors
+```
+
+A short post rarely needs a `tldr`, but paragraph length and emphasis still
+apply. Fix a finding by splitting the paragraph or trimming the highlight,
+not by turning the story into bullets.
+
 ## Examples
 
 ```

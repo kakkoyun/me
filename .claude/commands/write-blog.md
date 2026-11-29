@@ -15,6 +15,9 @@ Read these before Step 2 and keep them open:
 - `.agents/skills/kemal-voice/SKILL.md`: words and tone.
 - `.agents/skills/kemal-voice/references/story-playbook.md`: how a post is
   built. This is what turns a correct draft into a story.
+- `.agents/skills/kemal-voice/references/readable-structure.md`: how to shape
+  the page for skimming readers without losing the story.
+- `docs/readability.md`: the readability standard `make readability` enforces.
 - `REVIEW.md`: what reviewers will check.
 
 ## Arguments
@@ -81,7 +84,16 @@ Write it yourself, following kemal-voice and the playbook:
   capture captions;
 - plant things early and pay them off out loud;
 - a few whimsical asides and emojis, per the playbook's whimsy budget;
-- end with "Try it yourself" and a short crescendo, not a summary.
+- end with "Try it yourself" and a short crescendo, not a summary;
+- shape it for skimming readers: the point first in every paragraph, a new
+  paragraph where the idea turns, headings that say what the section delivers,
+  at most one `==mark==` per section, lists only for steps and sets.
+
+Then draft the `tldr`, last, from the finished draft: one to five one-line
+takeaways in the frontmatter, each one something the body delivers, not a
+teaser. Long posts need one (RD003, from `READABILITY_TLDR_WORDS=1000` body
+words), and long posts with several sections also want `showToc: true`
+(RD004). Check each item against the body before moving on.
 
 When a verified detail doesn't move the story, put it in a backup document
 (for example `docs/full-draft.md` in the companion repo) instead of the post.
@@ -113,10 +125,15 @@ commit as a new iteration, and re-check only what changed.
 2. `/humanizer`: strip remaining AI-flavored patterns without changing meaning.
 3. A kemal-voice pass: banned vocabulary, formulaic openers, em-dash density,
    signature moves, story checks.
-4. Mechanical gates, all of which must pass:
+4. A readability pass: `make readability`, then the by-eye checks it can't
+   count (point first, signpost headings, one idea per paragraph, marks on the
+   load-bearing phrase, `tldr` items the body delivers). Fix by splitting and
+   signposting, never by turning the story into bullets.
+5. Mechanical gates, all of which must pass:
 
    ```bash
    vale content/posts/<slug>.md          # 0 errors
+   make readability                       # 0 errors; read the warnings
    hugo -D -F -d /tmp/<slug>-hugo         # builds
    PUBLIC_DIR=/tmp/<slug>-hugo bash scripts/check-image-sizes.sh
    lychee --config lychee.toml --root-dir "$PWD/static" content/posts/<slug>.md
