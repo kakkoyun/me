@@ -1,0 +1,868 @@
+#!/usr/bin/env bash
+# Readability gate for blog posts: the deterministic half of docs/readability.md.
+#
+# Long, unbroken text is where readers with ADHD (and plenty without) drop off.
+# The standard in docs/readability.md asks for short paragraphs, sections that
+# signpost, a TL;DR on long posts and sparing emphasis. This script measures the
+# parts of that standard a machine can measure, so the review is about the
+# writing rather than about counting words.
+#
+# Rules (thresholds below; docs/readability.md has the rationale):
+#   RD001  paragraph length in words             warning > PARA_WARN, error > PARA_ERROR
+#   RD002  words between section breaks          warning > SECTION_WARN, error > SECTION_ERROR
+#   RD003  long post without a `tldr` list       error at >= TLDR_WORDS body words
+#   RD004  long multi-section post without ToC   warning at >= TOC_WORDS and >= TOC_HEADINGS
+#   RD005  emphasis: span > EMPHASIS_WORDS, more than MARKS_PER_PARA ==marks== in a
+#          paragraph, or more than EMPHASIS_DENSITY spans per 100 words (all warnings)
+#   RD000  baseline hygiene (see below)
+#
+# What counts as prose: paragraphs, list items and blockquote/admonition text,
+# including words inside inline sidenote and tooltip shortcodes. Frontmatter,
+# fenced and indented code, HTML comments, raw HTML blocks, tables, image-only
+# lines, shortcode-only lines and link reference definitions are skipped. Lists
+# never count as paragraph walls (they are a chunking device) but their words
+# count toward section length. Section breaks are `#` to `####` headings and a
+# thematic break (`---`) outside blockquotes.
+#
+# Suppression: a line `<!-- readability-ignore RD001 RD005 -->` applies to the
+# next block. Before a heading it covers that heading's section (RD002); before
+# the first block of the body it also covers the whole-post rules (RD003,
+# RD004 and the RD005 density check).
+#
+# Grandfathering: posts listed in scripts/readability-baseline.txt predate the
+# standard, so their errors are reported as warnings. The baseline only shrinks:
+# a listed post with no error left fails the check until its line is removed
+# (the ratchet), and so does a line naming a file that does not exist. With
+# explicit file arguments only those files are ratcheted; the existence check
+# runs on the full default scan.
+#
+# Usage:
+#   bash scripts/check-readability.sh [file...]   default: content/posts/*.md minus _index.md
+#   bash scripts/check-readability.sh --print-config
+#
+# Tunables (env), defaults calibrated on the published corpus:
+#   READABILITY_PARA_WARN=90          READABILITY_PARA_ERROR=150
+#   READABILITY_SECTION_WARN=350      READABILITY_SECTION_ERROR=600
+#   READABILITY_TLDR_WORDS=1000       READABILITY_TOC_WORDS=1500
+#   READABILITY_TOC_HEADINGS=3        READABILITY_EMPHASIS_WORDS=12
+#   READABILITY_MARKS_PER_PARA=1      READABILITY_EMPHASIS_DENSITY=3
+#   READABILITY_ROOT      repo root for default files and relative paths (default: this repo)
+#   READABILITY_BASELINE  baseline file (default: $READABILITY_ROOT/scripts/readability-baseline.txt);
+#                         a missing file means an empty baseline
+#   READABILITY_TRACE=1   print every block and section with its word count to stderr
+#   AWK                   awk command to run (default: awk; may carry words, e.g. "busybox awk");
+#                         the program is POSIX awk and the tests run it under every awk found
+#
+# Output: `path:line: error|warning RDxxx message (how to fix)` per finding, then
+# a summary. With GITHUB_ACTIONS=true it also emits ::error/::warning
+# annotations (for posts that are not baselined, and for RD000) and, when
+# GITHUB_STEP_SUMMARY is set, a per-post metrics table.
+#
+# Exits 0 when there are no errors, 1 when there is at least one, 2 on a usage
+# or configuration problem.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+# shellcheck source=scripts/lib/frontmatter.sh
+source "${SCRIPT_DIR}/lib/frontmatter.sh"
+
+READABILITY_PARA_WARN="${READABILITY_PARA_WARN:-90}"
+READABILITY_PARA_ERROR="${READABILITY_PARA_ERROR:-150}"
+READABILITY_SECTION_WARN="${READABILITY_SECTION_WARN:-350}"
+READABILITY_SECTION_ERROR="${READABILITY_SECTION_ERROR:-600}"
+READABILITY_TLDR_WORDS="${READABILITY_TLDR_WORDS:-1000}"
+READABILITY_TOC_WORDS="${READABILITY_TOC_WORDS:-1500}"
+READABILITY_TOC_HEADINGS="${READABILITY_TOC_HEADINGS:-3}"
+READABILITY_EMPHASIS_WORDS="${READABILITY_EMPHASIS_WORDS:-12}"
+READABILITY_MARKS_PER_PARA="${READABILITY_MARKS_PER_PARA:-1}"
+READABILITY_EMPHASIS_DENSITY="${READABILITY_EMPHASIS_DENSITY:-3}"
+
+# The order --print-config prints in, and the names docs/readability.md quotes.
+# scripts/test-check-readability.sh asserts the two agree.
+CONFIG_VARS=(
+  READABILITY_PARA_WARN
+  READABILITY_PARA_ERROR
+  READABILITY_SECTION_WARN
+  READABILITY_SECTION_ERROR
+  READABILITY_TLDR_WORDS
+  READABILITY_TOC_WORDS
+  READABILITY_TOC_HEADINGS
+  READABILITY_EMPHASIS_WORDS
+  READABILITY_MARKS_PER_PARA
+  READABILITY_EMPHASIS_DENSITY
+)
+
+AWK="${AWK:-awk}"
+READABILITY_TRACE="${READABILITY_TRACE:-}"
+
+usage() {
+  sed -n 's/^#   bash /  bash /p' "${BASH_SOURCE[0]}"
+}
+
+print_config() {
+  local v
+  for v in "${CONFIG_VARS[@]}"; do
+    printf '%s=%s\n' "$v" "${!v}"
+  done
+}
+
+# Validated before anything else, so --print-config never prints a value the
+# check itself would refuse.
+for v in "${CONFIG_VARS[@]}"; do
+  if ! [[ "${!v}" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    echo "check-readability: $v must be a non-negative number, got '${!v}'" >&2
+    exit 2
+  fi
+done
+
+FILES=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --print-config)
+      print_config
+      exit 0
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      FILES+=("$@")
+      break
+      ;;
+    -*)
+      echo "check-readability: unknown option: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+    *) FILES+=("$1") ;;
+  esac
+  shift
+done
+
+# Word-split so a multi-call binary works too: AWK="busybox awk".
+read -r -a AWK_CMD <<<"$AWK"
+if [ ${#AWK_CMD[@]} -eq 0 ] || ! command -v "${AWK_CMD[0]}" >/dev/null 2>&1; then
+  echo "check-readability: awk binary not found: $AWK" >&2
+  exit 2
+fi
+
+READABILITY_ROOT="$(cd "${READABILITY_ROOT:-$REPO_ROOT}" && pwd -P)"
+READABILITY_BASELINE="${READABILITY_BASELINE:-${READABILITY_ROOT}/scripts/readability-baseline.txt}"
+
+# Repo-relative path when the file lives under READABILITY_ROOT, absolute
+# otherwise. Baseline entries and annotations both use this form.
+relpath() {
+  local dir base
+  dir="$(cd "$(dirname "$1")" && pwd -P)"
+  base="$(basename "$1")"
+  case "$dir/$base" in
+    "$READABILITY_ROOT"/*) printf '%s\n' "${dir#"$READABILITY_ROOT"/}/$base" ;;
+    *) printf '%s\n' "$dir/$base" ;;
+  esac
+}
+
+# in_lines <needle> <newline-separated haystack>. Plain string matching, no
+# associative arrays, so the script also runs under macOS's bash 3.2.
+in_lines() {
+  case $'\n'"$2"$'\n' in
+    *$'\n'"$1"$'\n'*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+DEFAULT_SCAN=0
+if [ ${#FILES[@]} -eq 0 ]; then
+  DEFAULT_SCAN=1
+  for f in "$READABILITY_ROOT"/content/posts/*.md; do
+    [ -f "$f" ] || continue
+    [ "$(basename "$f")" = "_index.md" ] && continue
+    FILES+=("$f")
+  done
+  if [ ${#FILES[@]} -eq 0 ]; then
+    echo "check-readability: no posts found in $READABILITY_ROOT/content/posts" >&2
+    exit 2
+  fi
+fi
+
+for f in "${FILES[@]}"; do
+  if [ ! -f "$f" ]; then
+    echo "check-readability: no such file: $f" >&2
+    exit 2
+  fi
+done
+
+# Baseline: one repo-relative path per line, #-comments and blank lines ignored.
+# BASELINE holds the paths, BASELINE_LINES the matching line numbers.
+BASELINE=""
+BASELINE_LINES=""
+if [ -f "$READABILITY_BASELINE" ]; then
+  n=0
+  while IFS= read -r entry || [ -n "$entry" ]; do
+    n=$((n + 1))
+    entry="${entry%%#*}"
+    entry="${entry#"${entry%%[![:space:]]*}"}"
+    entry="${entry%"${entry##*[![:space:]]}"}"
+    [ -n "$entry" ] || continue
+    BASELINE="${BASELINE}${BASELINE:+$'\n'}${entry}"
+    BASELINE_LINES="${BASELINE_LINES}${BASELINE_LINES:+$'\n'}${n}"
+  done <"$READABILITY_BASELINE"
+fi
+BASELINE_REL="$(relpath "$READABILITY_BASELINE" 2>/dev/null || printf '%s' "$READABILITY_BASELINE")"
+
+GHA=0
+[ "${GITHUB_ACTIONS:-}" = "true" ] && GHA=1
+
+gh_data() {
+  local s="$1"
+  s="${s//%/%25}"
+  s="${s//$'\r'/%0D}"
+  s="${s//$'\n'/%0A}"
+  printf '%s' "$s"
+}
+gh_prop() {
+  local s
+  s="$(gh_data "$1")"
+  s="${s//:/%3A}"
+  s="${s//,/%2C}"
+  printf '%s' "$s"
+}
+
+ERRORS=0
+WARNINGS=0
+BASELINED=0
+SUMMARY_ROWS=""
+# Annotations for the file being reported. Off for baselined posts: Actions
+# shows at most 10 warning annotations per step, and the grandfathered backlog
+# would push a new post's warnings out of view. Their findings stay in the log
+# and in the summary table.
+ANNOTATE=1
+
+# report <path> <line> <level> <id> <message> <fix>
+report() {
+  printf '%s:%s: %s %s %s (%s)\n' "$1" "$2" "$3" "$4" "$5" "$6"
+  if [ "$3" = "error" ]; then
+    ERRORS=$((ERRORS + 1))
+  else
+    WARNINGS=$((WARNINGS + 1))
+  fi
+  if [ "$GHA" -eq 1 ] && [ "$ANNOTATE" -eq 1 ]; then
+    printf '::%s file=%s,line=%s,title=%s::%s\n' "$3" "$(gh_prop "$1")" "$2" "$(gh_prop "$4")" \
+      "$(gh_data "$5 ($6)")"
+  fi
+}
+
+# The awk program is deliberately single-quoted: its $0 and friends are awk
+# fields, not shell variables, and every value it needs arrives via -v. It keeps
+# to POSIX awk (no gensub, asort, IGNORECASE, \y, length(array) or {n,m}
+# intervals) so it behaves the same under gawk, mawk and macOS's BSD awk.
+# shellcheck disable=SC2016
+READABILITY_AWK='
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+
+function has_id(set, id) { return index(" " set " ", " " id " ") > 0 }
+
+function add_finding(line, level, id, msg, fix) {
+  nf++
+  fl[nf] = line
+  ft[nf] = level "\t" id "\t" msg "\t" fix
+}
+
+function strip_comments(s,   p, q, rest) {
+  while ((p = index(s, "<!--")) > 0) {
+    rest = substr(s, p + 4)
+    q = index(rest, "-->")
+    if (q == 0) return substr(s, 1, p - 1)
+    s = substr(s, 1, p - 1) " " substr(rest, q + 3)
+  }
+  return s
+}
+
+# Text a reader actually reads: tooltip terms kept, other shortcode tags
+# dropped (a sidenote body stays, its tags go), image alt text and link
+# targets dropped, inline HTML tags dropped.
+function prose(s,   st, ln, tag, term) {
+  s = strip_comments(s)
+  while (match(s, /\{\{[<%][ \t]*tooltip[ \t][^}]*[>%]\}\}/)) {
+    st = RSTART
+    ln = RLENGTH
+    tag = substr(s, st, ln)
+    term = ""
+    if (match(tag, /term="[^"]*"/)) term = substr(tag, RSTART + 6, RLENGTH - 7)
+    else if (match(tag, /"[^"]*"/)) term = substr(tag, RSTART + 1, RLENGTH - 2)
+    s = substr(s, 1, st - 1) " " term " " substr(s, st + ln)
+  }
+  gsub(/\{\{[<%][^}]*[>%]\}\}/, " ", s)
+  gsub(/!\[[^]]*\]\([^)]*\)/, " ", s)
+  gsub(/\]\([^)]*\)/, " ", s)
+  gsub(/\]\[[^]]*\]/, " ", s)
+  gsub(/<\/?[A-Za-z][^>]*>/, " ", s)
+  return s
+}
+
+# A word is a whitespace-separated token with at least one letter or digit, so
+# list markers, dashes, arrows and emoji do not count.
+function count_words(s,   n, i, a, c) {
+  n = split(s, a, /[ \t]+/)
+  c = 0
+  for (i = 1; i <= n; i++) if (a[i] ~ /[A-Za-z0-9]/) c++
+  return c
+}
+
+# The text emphasis is searched in: inline code, comments, link targets and
+# shortcode tags removed, so ** in code or == in a URL is not emphasis.
+function emph_text(s) {
+  s = strip_comments(s)
+  gsub(/``([^`]|`[^`])*``/, " x ", s)
+  gsub(/`[^`]*`/, " x ", s)
+  gsub(/\]\([^)]*\)/, "] ", s)
+  gsub(/\{\{[<%][^}]*[>%]\}\}/, " ", s)
+  return s
+}
+
+# Count delimiter-d spans in s. An opener must be followed by a non-space and a
+# closer preceded by one (CommonMark flanking, approximately); __ must not sit
+# inside a word. Updates emax (longest span in words) and eover (spans longer
+# than the limit).
+function emph_scan(s, d,   dl, sl, pos, rest, p, open, before, after, q0, r, q, cl, cb, ca, found, inner, w, n) {
+  dl = length(d)
+  sl = length(s)
+  n = 0
+  pos = 1
+  while (pos <= sl) {
+    rest = substr(s, pos)
+    p = index(rest, d)
+    if (p == 0) break
+    open = pos + p - 1
+    before = (open > 1) ? substr(s, open - 1, 1) : " "
+    after = substr(s, open + dl, 1)
+    if (after == "" || after == " " || after == "\t" || (d != "**" && after == substr(d, 1, 1)) || (d == "__" && before ~ /[A-Za-z0-9]/)) {
+      pos = open + dl
+      continue
+    }
+    q0 = open + dl
+    found = 0
+    while (q0 <= sl) {
+      r = substr(s, q0)
+      q = index(r, d)
+      if (q == 0) break
+      cl = q0 + q - 1
+      cb = substr(s, cl - 1, 1)
+      ca = substr(s, cl + dl, 1)
+      if (cl > open + dl && cb != " " && cb != "\t" && !(d == "__" && ca ~ /[A-Za-z0-9]/)) {
+        found = 1
+        break
+      }
+      q0 = cl + 1
+    }
+    if (!found) {
+      pos = open + dl
+      continue
+    }
+    inner = substr(s, open + dl, cl - open - dl)
+    w = count_words(prose(inner))
+    n++
+    if (w > emax) emax = w
+    if (w > EW) eover++
+    pos = cl + dl
+  }
+  return n
+}
+
+function is_image_only(c,   t, n) {
+  t = c
+  n = gsub(/!\[[^]]*\]\([^)]*\)/, "", t)
+  if (n == 0) return 0
+  gsub(/\[[ \t]*\]\([^)]*\)/, "", t)
+  gsub(/[ \t]/, "", t)
+  return t == ""
+}
+
+function heading_level(c,   t, n) {
+  t = c
+  sub(/^[ \t]*/, "", t)
+  n = 0
+  while (substr(t, n + 1, 1) == "#") n++
+  return n
+}
+
+function classify(c) {
+  if (c ~ /^[ \t]*$/) return "blank"
+  if (c ~ /^[ \t]*(```|~~~)/) return "fence"
+  if (c ~ /^[ \t]*<!--/) return "comment"
+  if (c ~ /^[ \t]*#+([ \t]|$)/ && heading_level(c) <= 6) return "heading"
+  if (c ~ /^ ? ? ?-[ \t]*-[ \t]*-[ \t-]*$/ || c ~ /^ ? ? ?\*[ \t]*\*[ \t]*\*[ \t*]*$/ || c ~ /^ ? ? ?_[ \t]*_[ \t]*_[ \t_]*$/) return "hr"
+  if (c ~ /^[ \t]*=+[ \t]*$/) return "setext"
+  if (c ~ /^[ \t]*\|/) return "table"
+  if (c ~ /^[ \t]*\{\{[<%][^}]*[>%]\}\}[ \t]*$/) return "shortcode"
+  if (c ~ /^[ \t]*<[A-Za-z][A-Za-z0-9.+-]*:/) return "text"
+  if (c ~ /^[ \t]*<[A-Za-z!?]/ || c ~ /^[ \t]*<\//) return "html"
+  if (is_image_only(c)) return "image"
+  if (c ~ /^[ \t]*\[\^[^]]+\]:/) return "footnote"
+  if (c ~ /^[ \t]*\[[^]^][^]]*\]:/) return "refdef"
+  if (c ~ /^[ \t]*[-*+]([ \t]|$)/ || c ~ /^[ \t]*[0-9]+[.)]([ \t]|$)/) return "list"
+  return "text"
+}
+
+function fence_close(c,   t, n) {
+  t = trim(c)
+  if (t == "") return 0
+  n = length(t)
+  if (fc == "`") gsub(/`/, "", t)
+  else gsub(/~/, "", t)
+  return t == "" && n >= flen
+}
+
+# Every block boundary takes the pending readability-ignore IDs with it. The
+# first block of the body also opens the first section and carries the IDs
+# that suppress the whole-post rules.
+function consume_marker(isbreak,   s) {
+  s = pending
+  pending = ""
+  if (!seen_first) {
+    seen_first = 1
+    doc_ign = s
+    if (!isbreak) {
+      sec_line = FNR
+      sec_ign = s
+      sec_words = 0
+    }
+  }
+  return s
+}
+
+function start_block(type, qq) {
+  btype = type
+  bq = qq
+  bline = FNR
+  btext = ""
+  bign = consume_marker(0)
+}
+
+function append(t) { btext = btext " " t }
+
+function end_block(   w, txt, nb, nm) {
+  if (btype == "") return
+  w = count_words(prose(btext))
+  words += w
+  sec_words += w
+  if (trace) print "B\t" bline "\t" (bq ? "quote-" : "") btype "\t" w
+  txt = emph_text(btext)
+  emax = 0
+  eover = 0
+  nb = emph_scan(txt, "**") + emph_scan(txt, "__")
+  nm = emph_scan(txt, "==")
+  spans += nb + nm
+  if (eover > 0 && !has_id(bign, "RD005"))
+    add_finding(bline, "warning", "RD005", "bold or ==highlight== span is " emax " words; keep spans to " EW " or fewer", "emphasise the load-bearing phrase, not the sentence")
+  if (btype == "para") {
+    if (w > maxpara) maxpara = w
+    if (nm > MP && !has_id(bign, "RD005"))
+      add_finding(bline, "warning", "RD005", "paragraph has " nm " ==highlights==; use at most " MP, "keep the one highlight that carries the paragraph")
+    if (!has_id(bign, "RD001")) {
+      if (w > PE)
+        add_finding(bline, "error", "RD001", "paragraph is " w " words; the limit is " PE, "split it so each paragraph carries one idea, with the point in its first sentence")
+      else if (w > PW)
+        add_finding(bline, "warning", "RD001", "paragraph is " w " words; aim for " PW " or fewer", "split it so each paragraph carries one idea, with the point in its first sentence")
+    }
+  }
+  btype = ""
+}
+
+function close_section() {
+  if (sec_line == 0) return
+  if (trace) print "S\t" sec_line "\tsection\t" sec_words
+  if (sec_words > maxsec) maxsec = sec_words
+  if (!has_id(sec_ign, "RD002")) {
+    if (sec_words > SE)
+      add_finding(sec_line, "error", "RD002", "section runs " sec_words " words without a heading or break; the limit is " SE, "add a ## to #### heading that says what comes next, or a --- break")
+    else if (sec_words > SW)
+      add_finding(sec_line, "warning", "RD002", "section runs " sec_words " words without a heading or break; aim for " SW " or fewer", "add a ## to #### heading that says what comes next, or a --- break")
+  }
+  sec_line = 0
+  sec_words = 0
+}
+
+function section_break(ign) {
+  close_section()
+  sec_line = FNR
+  sec_ign = ign
+  sec_words = 0
+}
+
+BEGIN {
+  PW = para_warn + 0; PE = para_error + 0
+  SW = section_warn + 0; SE = section_error + 0
+  TW = tldr_words + 0; CW = toc_words + 0; CH = toc_headings + 0
+  EW = emphasis_words + 0; MP = marks_per_para + 0; ED = emphasis_density + 0
+  infm = 0; infence = 0; incomment = 0; inhtml = 0; inicode = 0
+  btype = ""; inlist = 0; lastq = 0
+  pending = ""; seen_first = 0; doc_ign = ""
+  sec_line = 0; sec_words = 0; sec_ign = ""
+  words = 0; maxpara = 0; maxsec = 0; headings = 0; spans = 0; nf = 0
+}
+
+{
+  raw = $0
+  sub(/\r$/, "", raw)
+
+  if (FNR == 1 && raw ~ /^---[ \t]*$/) { infm = 1; next }
+  if (infm) {
+    if (raw ~ /^---[ \t]*$/) infm = 0
+    next
+  }
+
+  q = 0
+  c = raw
+  if (c ~ /^ ? ? ?>/) {
+    q = 1
+    while (c ~ /^ ? ? ?>/) sub(/^ ? ? ?> ?/, "", c)
+  }
+
+  if (infence) {
+    if (fq && !q) {
+      infence = 0
+    } else {
+      if (fence_close(fq ? c : raw)) infence = 0
+      next
+    }
+  }
+  if (incomment) {
+    if (index(raw, "-->") > 0) incomment = 0
+    next
+  }
+  if (inhtml) {
+    if (raw !~ /^[ \t]*$/) next
+    inhtml = 0
+  }
+  if (inicode) {
+    if (raw ~ /^[ \t]*$/ || raw ~ /^(    |\t)/) next
+    inicode = 0
+  }
+
+  if (q != lastq) inlist = 0
+  lastq = q
+
+  # GitHub/Obsidian admonition marker: the quote starts here, its title words
+  # (if any) are part of the block.
+  if (q && c ~ /^[ \t]*\[![A-Za-z]+\][-+]?/) {
+    sub(/^[ \t]*\[![A-Za-z]+\][-+]?[ \t]*/, "", c)
+    if (btype == "" || !bq) {
+      end_block()
+      start_block("para", 1)
+    }
+    append(c)
+    next
+  }
+
+  kind = classify(c)
+
+  if (btype != "" && q != bq) {
+    if (!q && bq && btype == "para" && kind == "text") {
+      append(c)
+      next
+    }
+    end_block()
+  }
+
+  if (kind == "blank") {
+    end_block()
+    next
+  }
+
+  # Anything else that starts in column 0 ends a list; only indented lines
+  # (and new items) keep it going across blank lines.
+  if (kind != "list" && kind != "text" && kind != "footnote" && c !~ /^[ \t]/) inlist = 0
+
+  if (kind == "fence") {
+    end_block()
+    consume_marker(0)
+    t = trim(c)
+    fc = substr(t, 1, 1)
+    flen = 0
+    while (substr(t, flen + 1, 1) == fc) flen++
+    infence = 1
+    fq = q
+    next
+  }
+
+  if (kind == "comment") {
+    end_block()
+    if (c ~ /<!--[ \t]*readability-ignore[ \t]/) {
+      t = c
+      sub(/^.*readability-ignore[ \t]+/, "", t)
+      sub(/-->.*$/, "", t)
+      gsub(/,/, " ", t)
+      n = split(t, ids, /[ \t]+/)
+      for (i = 1; i <= n; i++) if (ids[i] ~ /^RD[0-9][0-9][0-9]$/) pending = pending " " ids[i]
+    }
+    t = substr(c, index(c, "<!--") + 4)
+    if (index(t, "-->") == 0) incomment = 1
+    next
+  }
+
+  if (kind == "heading") {
+    end_block()
+    lvl = heading_level(c)
+    if (!q && lvl <= 4) {
+      section_break(consume_marker(1))
+      if (lvl >= 2) headings++
+    } else {
+      consume_marker(0)
+    }
+    inlist = 0
+    next
+  }
+
+  # A setext underline (=== or ---) straight under paragraph text makes that
+  # text a heading, so it is dropped rather than counted as prose. --- with a
+  # blank line above it is a thematic break, handled below.
+  if ((kind == "setext" || (kind == "hr" && c ~ /^ ? ? ?-/)) && btype == "para" && !q && !bq) {
+    t = bign " " consume_marker(1)
+    hl = bline
+    btype = ""
+    section_break(t)
+    sec_line = hl
+    inlist = 0
+    next
+  }
+  if (kind == "setext") kind = "text"
+
+  if (kind == "hr") {
+    end_block()
+    if (!q) section_break(consume_marker(1))
+    else consume_marker(0)
+    inlist = 0
+    next
+  }
+
+  # Raw HTML and reference definitions cannot interrupt a paragraph; inside
+  # one they are inline text (tags are dropped when counting).
+  if ((kind == "html" || kind == "refdef") && btype == "para") kind = "text"
+
+  if (kind == "table" || kind == "shortcode" || kind == "image" || kind == "refdef" || kind == "html") {
+    end_block()
+    consume_marker(0)
+    if (kind == "html") inhtml = 1
+    next
+  }
+
+  # Indented code: only outside a list and only where a paragraph cannot
+  # continue (an indented line inside a paragraph is a continuation).
+  if (btype == "" && !inlist && !q && raw ~ /^(    |\t)/ && kind != "list") {
+    consume_marker(0)
+    inicode = 1
+    next
+  }
+
+  if (kind == "list" && btype == "para") {
+    # CommonMark: only a bullet with content or an ordered list starting at 1
+    # interrupts a paragraph; anything else is a wrapped line of text.
+    if (c ~ /^[ \t]*[-*+][ \t]+[^ \t]/ || c ~ /^[ \t]*1[.)][ \t]+[^ \t]/) end_block()
+    else kind = "text"
+  }
+
+  if (kind == "list") {
+    if (btype != "list") {
+      end_block()
+      start_block("list", q)
+    }
+    inlist = 1
+    t = c
+    sub(/^[ \t]*([-*+]|[0-9]+[.)])[ \t]*/, "", t)
+    sub(/^\[[ xX]\][ \t]+/, "", t)
+    append(t)
+    next
+  }
+
+  if (kind == "footnote") {
+    end_block()
+    start_block("list", q)
+    inlist = 1
+    t = c
+    sub(/^[ \t]*\[\^[^]]+\]:[ \t]*/, "", t)
+    append(t)
+    next
+  }
+
+  if (btype != "") {
+    append(c)
+    next
+  }
+  if (inlist && c ~ /^[ \t]/) {
+    start_block("list", q)
+    append(c)
+    next
+  }
+  inlist = 0
+  start_block("para", q)
+  append(c)
+}
+
+END {
+  end_block()
+  close_section()
+
+  if (!has_id(doc_ign, "RD003") && words >= TW && !has_tldr)
+    add_finding(1, "error", "RD003", "post body is " words " words with no tldr; one is required from " TW " words", "add a tldr: list of 1-5 one-line takeaways to the frontmatter")
+  if (!has_id(doc_ign, "RD004") && words >= CW && headings >= CH && !show_toc)
+    add_finding(1, "warning", "RD004", "post body is " words " words across " headings " section headings with no table of contents", "add showToc: true to the frontmatter")
+  if (!has_id(doc_ign, "RD005") && words > 0 && spans * 100 / words > ED)
+    add_finding(1, "warning", "RD005", spans " emphasis spans in " words " words is " sprintf("%.1f", spans * 100 / words) " per 100 words; aim for " ED " or fewer", "if everything is highlighted, nothing is: keep the few that matter")
+
+  # Insertion sort by line, stable, so findings read top to bottom.
+  for (i = 2; i <= nf; i++) {
+    kl = fl[i]
+    kt = ft[i]
+    j = i - 1
+    while (j >= 1 && fl[j] > kl) {
+      fl[j + 1] = fl[j]
+      ft[j + 1] = ft[j]
+      j--
+    }
+    fl[j + 1] = kl
+    ft[j + 1] = kt
+  }
+  for (i = 1; i <= nf; i++) print "F\t" fl[i] "\t" ft[i]
+  print "M\t" words "\t" maxpara "\t" maxsec "\t" headings "\t" spans
+}
+'
+
+CHECKED_REL=""
+CHECKED_WB=""
+TAB=$'\t'
+
+for f in "${FILES[@]}"; do
+  rel="$(relpath "$f")"
+
+  has_tldr=0
+  if [ -n "$(fm_list "$f" tldr)" ]; then
+    has_tldr=1
+  else
+    # An inline flow list (tldr: ["a", "b"]) is still a TL;DR to Hugo; an
+    # empty one ([]) is not.
+    inline="$(fm_get "$f" tldr)"
+    if [[ "$inline" == \[*\] ]]; then
+      inline="${inline#[}"
+      inline="${inline%]}"
+      inline="${inline//[[:space:],]/}"
+      [ -n "$inline" ] && has_tldr=1
+    fi
+  fi
+  show_toc=0
+  [ "$(fm_get "$f" showToc)" = "true" ] && show_toc=1
+
+  baselined=0
+  ANNOTATE=1
+  if in_lines "$rel" "$BASELINE"; then
+    baselined=1
+    ANNOTATE=0
+    BASELINED=$((BASELINED + 1))
+  fi
+
+  out="$("${AWK_CMD[@]}" \
+    -v para_warn="$READABILITY_PARA_WARN" \
+    -v para_error="$READABILITY_PARA_ERROR" \
+    -v section_warn="$READABILITY_SECTION_WARN" \
+    -v section_error="$READABILITY_SECTION_ERROR" \
+    -v tldr_words="$READABILITY_TLDR_WORDS" \
+    -v toc_words="$READABILITY_TOC_WORDS" \
+    -v toc_headings="$READABILITY_TOC_HEADINGS" \
+    -v emphasis_words="$READABILITY_EMPHASIS_WORDS" \
+    -v marks_per_para="$READABILITY_MARKS_PER_PARA" \
+    -v emphasis_density="$READABILITY_EMPHASIS_DENSITY" \
+    -v has_tldr="$has_tldr" \
+    -v show_toc="$show_toc" \
+    -v trace="$READABILITY_TRACE" \
+    "$READABILITY_AWK" "$f")"
+
+  would_be_errors=0
+  file_errors=0
+  file_warnings=0
+  metrics=""
+  while IFS="$TAB" read -r kind a b c d e; do
+    case "$kind" in
+      F)
+        level="$b"
+        msg="$d"
+        if [ "$level" = "error" ]; then
+          would_be_errors=$((would_be_errors + 1))
+          if [ "$baselined" -eq 1 ]; then
+            level="warning"
+            msg="$msg [baselined]"
+          fi
+        fi
+        report "$rel" "$a" "$level" "$c" "$msg" "$e"
+        if [ "$level" = "error" ]; then
+          file_errors=$((file_errors + 1))
+        else
+          file_warnings=$((file_warnings + 1))
+        fi
+        ;;
+      M) metrics="$a$TAB$b$TAB$c" ;;
+      B | S) printf 'trace %s:%s: %s %s words\n' "$rel" "$a" "$b" "$c" >&2 ;;
+    esac
+  done <<<"$out"
+
+  CHECKED_REL="${CHECKED_REL}${CHECKED_REL:+$'\n'}${rel}"
+  CHECKED_WB="${CHECKED_WB}${CHECKED_WB:+$'\n'}${would_be_errors}"
+
+  IFS="$TAB" read -r m_words m_para m_sec <<<"$metrics"
+  tldr_cell="no"
+  [ "$has_tldr" -eq 1 ] && tldr_cell="yes"
+  base_cell="no"
+  [ "$baselined" -eq 1 ] && base_cell="yes"
+  SUMMARY_ROWS="${SUMMARY_ROWS}| \`${rel}\` | ${m_words} | ${m_para} | ${m_sec} | ${tldr_cell} | ${file_errors} | ${file_warnings} | ${base_cell} |"$'\n'
+done
+
+# Ratchet and baseline hygiene. Walk the baseline in file order so findings
+# point at the line to delete. These are always annotated.
+ANNOTATE=1
+if [ -n "$BASELINE" ]; then
+  i=0
+  while IFS= read -r entry; do
+    i=$((i + 1))
+    bline="$(printf '%s\n' "$BASELINE_LINES" | sed -n "${i}p")"
+    if in_lines "$entry" "$CHECKED_REL"; then
+      # Index of entry among the checked files gives its would-be error count.
+      idx="$(printf '%s\n' "$CHECKED_REL" | grep -nxF -- "$entry" | head -1 | cut -d: -f1)"
+      wb="$(printf '%s\n' "$CHECKED_WB" | sed -n "${idx}p")"
+      if [ "$wb" -eq 0 ]; then
+        report "$BASELINE_REL" "$bline" error RD000 \
+          "$entry is clean: it has no error-level findings left" \
+          "remove its line from the baseline so the gate enforces it from now on"
+      fi
+    elif [ "$DEFAULT_SCAN" -eq 1 ]; then
+      if [ ! -f "$READABILITY_ROOT/$entry" ]; then
+        report "$BASELINE_REL" "$bline" error RD000 \
+          "baseline entry $entry does not exist" \
+          "remove the line, or fix the path if the post was renamed"
+      else
+        report "$BASELINE_REL" "$bline" error RD000 \
+          "baseline entry $entry is not a post this check scans" \
+          "list only content/posts/*.md files in the baseline"
+      fi
+    fi
+  done <<<"$BASELINE"
+fi
+
+if [ "$GHA" -eq 1 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "### Readability"
+    echo ""
+    echo "Errors: ${ERRORS}, warnings: ${WARNINGS}. Standard: \`docs/readability.md\`."
+    echo ""
+    echo "| Post | Words | Longest paragraph | Longest section | TL;DR | Errors | Warnings | Baselined |"
+    echo "| --- | ---: | ---: | ---: | --- | ---: | ---: | --- |"
+    printf '%s' "$SUMMARY_ROWS"
+  } >>"$GITHUB_STEP_SUMMARY"
+fi
+
+echo "readability: ${#FILES[@]} file(s) checked (${BASELINED} baselined), ${ERRORS} error(s), ${WARNINGS} warning(s)"
+if [ "$ERRORS" -gt 0 ]; then
+  echo "readability: see docs/readability.md for the standard and how to fix each rule"
+  exit 1
+fi
+exit 0

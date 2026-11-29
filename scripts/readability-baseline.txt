@@ -1,0 +1,33 @@
+# Posts grandfathered by the readability gate (scripts/check-readability.sh).
+#
+# One repo-relative path per line. Blank lines and #-comments are ignored.
+#
+# These posts were published before docs/readability.md existed and break at
+# least one error-level rule (most of them only RD003: a long post with no
+# tldr). For a post listed here every error is reported as a warning, so the
+# gate stays green while the backlog is visible. Any post not listed, which
+# means every new post, has its errors enforced.
+#
+# The list only shrinks. Once a listed post has no error-level finding left,
+# the check fails until its line is deleted, so a fixed post cannot quietly
+# regress. A line naming a file that no longer exists fails the check too.
+#
+# Do not add a new post here to get it past the gate. Fix the finding, or, for
+# a single block that genuinely needs to break a rule, put
+# <!-- readability-ignore RDxxx --> on the line before it (docs/readability.md).
+#
+# Seeded on 2026-11-29 with exactly the posts that had a would-be error then.
+content/posts/adhd-new-world.md
+content/posts/fantastic-symbols-and-where-to-find-them-part-2.md
+content/posts/fantastic-symbols-and-where-to-find-them.md
+content/posts/fosdem-2026-auto-instrumenting-go.md
+content/posts/fosdem-2026-measuring-software-performance.md
+content/posts/fosdem-2026.md
+content/posts/go-compile-time-instrumentation-v1.md
+content/posts/hooking-into-the-go-toolchain.md
+content/posts/making-drone-builds-10-times-faster.md
+content/posts/mentorship-in-open-source-part-2-mentee-playbook.md
+content/posts/mentorship-in-open-source-part-3-stewardship.md
+content/posts/otel-unplugged-eu-2026.md
+content/posts/second-brain-system.md
+content/posts/stop-putting-api-keys-in-shell-config.md
