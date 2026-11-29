@@ -1,65 +1,85 @@
-# Copilot Project Instructions
+# Copilot instructions
 
-Purpose: This repo builds the personal static site (Hugo + PaperMod submodule) deployed to Netlify. Optimize for fast, accessible, content-focused iteration while preserving existing conventions.
+This repository is Kemal Akkoyun's personal blog: a Hugo static site on the
+PaperMod theme (a git submodule), deployed to Netlify and published at
+<https://kakkoyun.me>. These instructions apply to the whole repository, for
+Copilot Chat, the Copilot cloud agent and Copilot code review.
 
-## Architecture & Key Paths
-- Static site generator: Hugo (version pinned in `mise.toml` as `hugo-extended`, mirrored into `netlify.toml` for Netlify's build).
-- Theme: Git submodule at `themes/PaperMod/` – never edit theme files directly; override via `layouts/` or `assets/`.
-- Content roots: `content/posts/`, `content/notes/`, `content/talks/`, plus single pages (`about.md`, `archives.md`, etc.).
-- Custom layouts: `layouts/_default/`, partials in `layouts/partials/` (e.g. `extend_head.html`, `comments.html`).
-- Generated output: `public/` (DO NOT commit manual edits there).
-- Automation: GitHub Action `.github/workflows/main.yml` updates `content/notes/_index.md` from external feed.
+Two path-specific files add to them, in `.github/instructions/`:
 
-## Build & Run Workflow
-- Local dev (fast render disabled intentionally): `make serve` or with drafts/future-dated content: `make serve-draft`.
-- Production-equivalent build: `make production` (gc + minify + git info) – matches Netlify.
-- One-shot deploy (validate + build + deploy): `make deploy-all`.
-- Netlify preview style build (future posts included): `make netlify-preview`.
-- Update Hugo & propagate version to `netlify.toml`: `make update-version`.
-- Update theme submodule: `make theme-update` (commit resulting changes).
+- `blog-posts.instructions.md` for posts and talks: the readability checklist,
+  the voice rules and how to review prose.
+- `site-readability.instructions.md` for CSS, layouts and `config.yaml`: the
+  reading-surface invariants.
 
-## Content Conventions
-- Blog post filenames: `YYYY-MM-DD-slug.md` in `content/posts/`.
-- Use front matter fields: `title`, `date`, `draft`, `description`, `tags`, `categories`, `lastmod`, `toc` (true for long technical posts).
-- Taxonomy names (from `config.yaml`): categories → `categories`, tags → `tags`, series → `series`.
-- Humor + technical tone is intentional; keep accuracy while preserving personality.
-- For posts needing images or multiple assets, prefer page bundles (folder with `index.md`).
-- Highlight code fences with language; Hugo highlighting is configured (monokai, line numbers on).
+Agents: read `AGENTS.md` first. It has the commands, the hard rules and the
+readability standard. `CLAUDE.md` has the full detail and the reasons.
 
-## Layout / Theming Overrides
-- Add/modify head elements in `layouts/partials/extend_head.html`.
-- Comments use giscus: respect `params.giscus` config; if adjusting mapping or theme, update `config.yaml` only.
-- To change list or single page rendering, edit or add templates under `layouts/_default/` (avoid modifying theme directly).
+## Layout
 
-## Performance & Accessibility (from existing rules)
-- Optimize images before adding (choose JPEG/PNG/WebP appropriately). Place under `static/img/` or bundle-specific folder.
-- Use `figure` shortcode or `{{< highlight >}}` for advanced code formatting.
-- Always supply meaningful alt text; maintain heading hierarchy (no skipping levels).
-- Avoid inline styling—prefer theme parameters or partial overrides.
+- `config.yaml` is the only site config (not `hugo.toml`).
+- `themes/PaperMod/` is a submodule. Never edit it; override in `layouts/` or
+  `assets/css/extended/`.
+- Content is flat markdown in `content/posts/`, `content/talks/` and
+  `content/notes/`, plus pages such as `about.md`. No page bundles.
+- `public/` is gitignored build output. Never edit it or point to it.
+- The notes list between `<!-- NOTE-LIST:START -->` and
+  `<!-- NOTE-LIST:END -->` in `content/notes/_index.md` is written by
+  `.github/workflows/main.yml`. Don't hand-edit it.
+- Tool versions are pinned in `mise.toml`; Hugo is `hugo-extended`, mirrored
+  into `HUGO_VERSION` in `netlify.toml`.
 
-## Integrations & Analytics
-- Analytics: Plausible (`params.analytics.plausible`) + Hakanai; if adding a new provider, extend `params.analytics` in `config.yaml`.
-- Social + edit links controlled via `params.socialIcons` and `params.editPost`.
-- Obsidian notes reverse proxy redirect lives in `netlify.toml` (`/notes/*`); be careful not to unintentionally override.
+## Commands
 
-## Automation & Generated Content
-- Do not hand-edit the notes list area guarded by the GitHub Action comment tags in `content/notes/_index.md`.
-- Never commit transient local build artifacts besides intended submodule or content changes.
+- `make check` before a PR: lint, script tests and the readability gate.
+- `make readability` after editing a post; `make prose` runs Vale (advisory).
+- `make production`, then `make verify`, for layout, CSS or config changes.
+- `make serve-draft` previews drafts and future-dated posts.
 
-## Safe Update Pattern
-1. Pull & init submodules: `git submodule update --init --recursive`.
-2. Branch, make content/layout change.
-3. Run `make serve` to preview; for production parity run `make production` locally.
-4. If Hugo upgraded: run `make update-version` then commit the `mise.toml` + `netlify.toml` diff.
-5. Commit with concise message (prefix with content type when relevant, e.g., `post: add profiling guide`).
+## Posts
 
-## PR Guidance for Agents
-- Group related content edits; avoid mixing theme overrides with new articles in same commit.
-- For layout changes, include before/after rationale in PR description (focus on accessibility/performance impact).
-- Do not introduce JS unless justified (site favors minimal JS footprint).
+- Filenames are kebab-case slugs with no date prefix:
+  `content/posts/fosdem-2026.md`. One older post has a dated filename; it is
+  legacy, so don't copy it.
+- Front matter: `title`, `description`, `date` and `publishDate` (always
+  both), `categories` (a one-item list), `tags` (always including `blog`),
+  optional `tldr` (one to five one-line takeaways), `showToc` and `tocOpen`
+  for long technical posts, `draft: true` for work in progress, optional
+  `cover` (`image`, `alt`, `caption`) and `series`. Don't quote dates or
+  booleans. Never write `promotedAt`; automation owns it.
+- A new front matter key must also be declared in `static/admin/config.yml`,
+  or the CMS drops it on the next save.
+- New tags are lowercase and never start with `.`. Existing mixed-case tags
+  (`eBPF`, `JVM`, `nodeJS`) stay.
+- Images go in `static/uploads/` and are referenced as `/uploads/name.jpeg`,
+  with a plain markdown image (`![alt text](/uploads/name.jpeg)`) or
+  `cover.image`. Always write alt text. Never hand-write `<img>`: the render
+  hook adds `width` and `height`, and `make verify` fails on an unsized image.
+  The site has no Mermaid; ship diagrams as images.
+- Code goes in fenced blocks with a language. Highlighting is configured in
+  `config.yaml`.
+- Site-specific markup: the `sidenote` and `tooltip` shortcodes, GitHub-style
+  admonitions (`> [!NOTE]`) and `==text==` for a highlight.
+- The voice is clear, explanatory, fun, whimsical, honest and open.
+  `REVIEW.md` has the rules.
 
-## Examples
-- New post skeleton (draft): see existing in `content/posts/2024-03-21-vibe-coding-with-cursor.md` for style & tone.
-- Talk entry pattern: see `content/talks/*.md` and taxonomies under `public/categories/talks/` (generated reference only).
+## Layouts and CSS
 
-If anything here seems ambiguous (e.g., adding a new shortcode, expanding analytics), surface a clarifying question before implementing.
+- Head additions go in `layouts/partials/extend_head.html`. Comments are
+  Giscus, configured under `params.giscus`; analytics are Plausible and
+  Hakanai, under `params.analytics`.
+- Every content image goes through
+  `layouts/partials/functions/responsive-image.html`. Don't add another image
+  path.
+- Keep JavaScript minimal and justify any addition. Avoid inline styles.
+- Keep heading levels in order, without skipping one.
+- `netlify.toml` proxies `/notes/*` to Obsidian Publish. Keep that redirect,
+  and keep `static/_redirects` consistent with it.
+
+## Commits and pull requests
+
+- Prefix commits with the kind of change: `post:`, `layout:`, `ci:`, `docs:`.
+  Don't mix theme overrides and a new post in one commit.
+- For a layout change, explain its accessibility and performance impact in the
+  PR description.
+- Ask before adding a shortcode, an analytics provider or a dependency.
