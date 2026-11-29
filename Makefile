@@ -369,6 +369,7 @@ test: require-runtime
 	@bash scripts/test-check-image-sizes.sh
 	@bash scripts/test-lighthouse-summary.sh
 	@bash scripts/test-check-readability.sh
+	@bash scripts/test-readability-nudge.sh
 	@bash scripts/check-cms-fields.sh
 	@bash scripts/check-frontmatter.sh
 	@bash scripts/check-admin-csp.sh

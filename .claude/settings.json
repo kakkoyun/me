@@ -13,5 +13,18 @@
   "enabledMcpjsonServers": ["meme", "giphy", "readwise", "plausible", "fal", "pexels", "pixabay"],
   "env": {
     "MCP_TIMEOUT": "60000"
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readability-nudge.sh"
+          }
+        ]
+      }
+    ]
   }
 }

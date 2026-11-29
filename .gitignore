@@ -43,6 +43,8 @@ tmp/!CLAUDE.md
 !.claude/skills/**
 !.claude/commands/
 !.claude/commands/*.md
+!.claude/hooks/
+!.claude/hooks/**
 
 # Vale styles: commit our own rules under styles/Slop/, styles/Readability/
 # and styles/config/, ignore third-party packages fetched via `vale sync`.
