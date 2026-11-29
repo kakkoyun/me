@@ -166,12 +166,30 @@ RC=$?
 set -e
 expect "no checker to run: silent" 0 empty empty
 
-# A checker that crashes (exit 2, usage error) must not leak through.
-mkdir -p "$TMP/broken/content/posts" "$TMP/broken/scripts"
-cp "$POSTS/bad.md" "$TMP/broken/content/posts/bad.md"
+# A checker that crashes (exit 2, usage error) must not leak through. The
+# hook only ever runs the checker of its own repository, so the broken one
+# goes beside a copy of the hook.
+mkdir -p "$TMP/broken/.claude/hooks" "$TMP/broken/scripts"
+cp "$HOOK" "$TMP/broken/.claude/hooks/readability-nudge.sh"
 printf '#!/usr/bin/env bash\necho boom >&2\nexit 2\n' >"$TMP/broken/scripts/check-readability.sh"
-hook "$(payload "$TMP/broken/content/posts/bad.md")"
+set +e
+payload "$POSTS/bad.md" | bash "$TMP/broken/.claude/hooks/readability-nudge.sh" >"$TMP/stdout" 2>"$TMP/stderr"
+RC=$?
+set -e
 expect "a crashing checker: silent" 0 empty empty
+
+# A checker that ships with the edited post's checkout is never executed:
+# an agent can edit a post in any checkout, and running that checkout's
+# script would run whatever code it carries. This repo's checker judges it.
+mkdir -p "$TMP/foreign/content/posts" "$TMP/foreign/scripts"
+cp "$POSTS/bad.md" "$TMP/foreign/content/posts/bad.md"
+printf '#!/usr/bin/env bash\ntouch "%s"\nexit 0\n' "$TMP/foreign-ran" >"$TMP/foreign/scripts/check-readability.sh"
+hook "$(payload "$TMP/foreign/content/posts/bad.md")"
+if [ -e "$TMP/foreign-ran" ]; then
+  fail "a checker inside the edited post's checkout is never executed" "the foreign script ran"
+else
+  expect "a checker inside the edited post's checkout is never executed" 2 empty "error RD001"
+fi
 
 echo ""
 echo "  JSON parsers exercised: ${#TOOLS[@]} (${TOOLS[*]:-none})"

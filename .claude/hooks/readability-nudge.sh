@@ -15,9 +15,10 @@
 #   warnings only   exit 0, findings as additionalContext
 #   clean           exit 0, no output
 #
-# The checker comes from the checkout the post lives in, with that checkout's
-# baseline, so an edit inside a git worktree is judged by the worktree's own
-# rules. If that checkout has no checker, the one next to this hook is used.
+# The checker is always the one in this hook's own repository, never a script
+# from the checkout the edited post lives in (that would run whatever code
+# the checkout carries). That checkout's baseline is still used, read as data,
+# so an edit inside a git worktree is grandfathered by the worktree's list.
 #
 # A hook must never break a session. Every other path (another file, no JSON
 # parser, unparsable input, a missing or crashing checker) ends in a silent
@@ -105,8 +106,12 @@ esac
 
 root="${file_path%/content/posts/*}"
 hook_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0
-checker="$root/scripts/check-readability.sh"
-[ -f "$checker" ] || checker="$hook_dir/../../scripts/check-readability.sh"
+# Always this repository's own checker, never one found next to the edited
+# file: an agent can edit a post in any checkout on the machine, and running
+# a script from that checkout would execute whatever code it carries. The
+# post's checkout is still passed as READABILITY_ROOT, so its baseline (read
+# as data, never executed) decides what is grandfathered there.
+checker="$hook_dir/../../scripts/check-readability.sh"
 [ -f "$checker" ] || exit 0
 
 # Plain text only: no Actions annotations or step summary, even when the
