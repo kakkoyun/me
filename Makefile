@@ -297,7 +297,7 @@ vale-packages: require-mise
 
 # Everything a fresh checkout needs before any other target.
 bootstrap: tools submodules vale-packages
-	@echo "✅ Ready. Run 'make check' (lint + test) or 'make serve'."
+	@echo "✅ Ready. Run 'make check' (lint + test + readability) or 'make serve'."
 
 # Interpreters the script tests shell out to. These come from the OS, so this
 # guard only fails with an accurate hint — it cannot install them.

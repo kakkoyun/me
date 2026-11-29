@@ -33,7 +33,7 @@ make test               # Script unit tests + CMS field and frontmatter checks
 make fmt                # Format shell scripts with shfmt (style from .editorconfig)
 make fmt-check          # Fail if any shell script is unformatted
 make lint               # shfmt --check + ShellCheck + actionlint
-make check              # Pre-commit gate: lint + test (run before opening a PR)
+make check              # Pre-commit gate: lint + test + readability (run before opening a PR)
 make prose              # Alias for vale with a summary count
 make readability        # Readability gate on content/posts (blocking; also part of make check)
 make links              # Offline internal link check (mirrors the links-internal CI job)
@@ -110,7 +110,7 @@ actions read their version straight out of mise.toml.
 - `layouts/partials/tldr.html` -- TL;DR box from the optional `tldr` front matter list, rendered by `single.html` after the series nav and before the ToC. An `<aside>` named by a non-heading `<p>` label, so it stays out of the ToC; each item goes through `RenderString` (inline markdown)
 - `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: `<mark>` and `<strong>` colours, upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
 - `layouts/_default/graph.html` + `layouts/_default/graph.json.json` -- `/graph/` content-graph page and its JSON endpoint (`/graph/index.json`); rendering via dependency-free canvas force sim in `assets/js/graph.js` (~5.5 KB minified, loads only on that page; wheel/pinch zoom, background-drag pan, keyboard-accessible view controls)
-- `layouts/robots.txt` -- Explicitly welcomes AI crawlers, references llms.txt
+- `layouts/robots.txt` -- Explicitly welcomes AI crawlers, references `llms.txt`
 - `layouts/partials/start-here.html` -- Homepage "Start Here" cards (Go, eBPF, open source) as a self-advancing scroll-snap carousel (inline JS ~30 lines: auto-advance pauses on hover/focus/interaction, honors `prefers-reduced-motion`; controls are buttons, never anchors, so the page never scrolls; without JS the first card renders static), driven by `params.startHere` in `config.yaml`; see Homepage Curation below
 
 ### Homepage Curation
@@ -291,7 +291,7 @@ Standalone pages (`about.md`, `now.md`, etc.) disable metadata display: `comment
 
 ## Prose Quality
 
-Three layered defenses against AI-slop prose. All advisory; none block merges.
+Layered defenses against AI-slop prose and walls of text. The voice and style checks below are advisory and never block a merge. The exception is the readability gate (`make readability`, `readability.yml`): it fails a PR when a post that is not in its baseline has an error-level finding. See Readability (ADHD-friendly) below.
 
 - **[REVIEW.md](REVIEW.md)** -- voice and prose-quality criteria. Companion to the Vale rules and the `prose-review.yml` workflow.
 - **[.claude/skills/kemal-voice/SKILL.md](.claude/skills/kemal-voice/SKILL.md)** -- Anthropic-format skill. Auto-loads when editing files under `content/posts/`, `content/talks/`, `content/notes/`. Encodes tone, banned vocabulary, formulaic openers, patterns to scrutinize, and tone-by-category notes.
