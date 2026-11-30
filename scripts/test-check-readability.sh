@@ -595,6 +595,46 @@ EOF
   READABILITY_PARA_ERROR=250 check "$POSTS/a.md"
   expect_rc "env: raising READABILITY_PARA_ERROR turns the error off" 0
   expect_out "env: ...leaving a warning" "warning RD001 paragraph is 200 words"
+
+  # --- TL;DR detection matches the renderer ----------------------------------
+  # tldr_case <name> <expect: yes|no> <frontmatter lines...>
+  tldr_case() {
+    local name="$1" want="$2"
+    shift 2
+    reset
+    {
+      printf '%s\n' '---' 'title: "T"' "$@" 'tags:' '  - blog' '---' ''
+      long_body 12
+    } >"$POSTS/tl.md"
+    check "$POSTS/tl.md"
+    if [ "$want" = yes ]; then
+      expect_no "tldr: $name counts" "RD003"
+    else
+      expect_out "tldr: $name does not count" "error RD003"
+    fi
+  }
+  tldr_case "a key with a trailing comment" yes 'tldr:   # optional, 1-5 items' '  - "x"'
+  tldr_case "an unindented block list" yes 'tldr:' '- "x"'
+  tldr_case "a quoted scalar" yes 'tldr: "one line"'
+  tldr_case "a plain scalar" yes 'tldr: one line # comment'
+  tldr_case "a folded block scalar" yes 'tldr: >-' '  one line,' '  folded'
+  tldr_case "an item holding a hash in quotes" yes 'tldr:' '  - "C# is #1"'
+  tldr_case "a plain item with a comment" yes 'tldr:' '  - x  # note'
+  tldr_case "a block-scalar item" yes 'tldr:' '  - |' '    text'
+  tldr_case "a flow list with one real item" yes "tldr: [\" \", 'b']"
+  tldr_case "whitespace-only and empty items" no 'tldr:' '  - " "' "  - ''" $'  - "\t"'
+  tldr_case "null items" no 'tldr:' '  -' '  - ~' '  - null' '  - # nothing'
+  tldr_case "a mapping item (Hugo skips it)" no 'tldr:' '  - Note: this is a map'
+  tldr_case "a nested list item" no 'tldr:' '  - - x' '  - [y]'
+  tldr_case "a flow list of empty strings" no "tldr: ['']"
+  tldr_case "a flow list of blanks" no "tldr: [\" \", '', ~]"
+  tldr_case "an empty flow list" no 'tldr: []'
+  tldr_case "an empty string" no 'tldr: ""'
+  tldr_case "null" no 'tldr: null'
+  tldr_case "false" no 'tldr: false'
+  tldr_case "a key with no items" no 'tldr:   # todo'
+  tldr_case "a blank block scalar" no 'tldr: |' '  '
+  tldr_case "a flow map" no 'tldr: {a: b}'
 }
 
 # --- path resolution ---------------------------------------------------------

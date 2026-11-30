@@ -742,6 +742,166 @@ END {
 }
 '
 
+# Prints how many TL;DR items the post renders, by the rules of
+# layouts/partials/functions/tldr-items.html: a list counts its items that are
+# non-blank strings once trimmed (null, blank, nested lists and maps are
+# skipped), a bare scalar counts as one item, and null, "", false, 0, [] and a
+# map count as none. RD003 asks for at least one, so it agrees with the box a
+# reader sees. Covers the YAML this repo can plausibly hold: block lists
+# indented or not, a comment after the key or an item, quoted and plain
+# scalars, block scalars (| and >) and one-line or wrapped flow lists. Not a
+# YAML parser: anchors, tags and multi-document files are out of scope.
+# Same POSIX-awk rules as the program above.
+# shellcheck disable=SC2016
+TLDR_AWK='
+function trim(s) { sub(/^[ \t\r]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
+function indent(s) { match(s, /^ */); return RLENGTH }
+
+# 1 when a quoted scalar (s starts at its opening quote) holds visible text.
+function quoted_counts(s,   q, i, n, ch, out) {
+  q = substr(s, 1, 1)
+  n = length(s)
+  out = ""
+  for (i = 2; i <= n; i++) {
+    ch = substr(s, i, 1)
+    if (q == "\"" && ch == "\\") {
+      i++
+      ch = substr(s, i, 1)
+      out = out ((ch == "t" || ch == "n" || ch == "r" || ch == " ") ? " " : "x")
+      continue
+    }
+    if (ch == q) {
+      if (q == "\047" && substr(s, i + 1, 1) == "\047") { out = out "x"; i++; continue }
+      break
+    }
+    out = out ch
+  }
+  return trim(out) != ""
+}
+
+# 1 when one value is a non-blank string. a is the text on its own line (after
+# "- " or "key:"), b the more-indented lines that follow it, joined.
+function value_counts(a, b,   v, c) {
+  v = trim(a)
+  if (v ~ /^#/) v = ""
+  if (v == "") {
+    v = trim(b)
+    b = ""
+    if (v == "") return 0
+  }
+  c = substr(v, 1, 1)
+  if (c == "[" || c == "{" || v ~ /^-([ \t]|$)/) return 0
+  if (c == "|" || c == ">") return trim(b) != ""
+  if (c == "\"" || c == "\047") return quoted_counts(v " " b)
+  sub(/[ \t]#.*$/, "", v)
+  if (v ~ /:([ \t]|$)/) return 0
+  if (v ~ /^(null|Null|NULL|~)$/) return 0
+  return 1
+}
+
+# Items of a flow list; s starts at its "[".
+function flow_count(s,   i, n, ch, depth, item, inq, q, cnt) {
+  n = length(s)
+  depth = 0
+  inq = 0
+  item = ""
+  cnt = 0
+  for (i = 2; i <= n; i++) {
+    ch = substr(s, i, 1)
+    if (inq) {
+      if (q == "\"" && ch == "\\") { item = item ch substr(s, i + 1, 1); i++; continue }
+      if (ch == q) {
+        if (q == "\047" && substr(s, i + 1, 1) == "\047") { item = item ch ch; i++; continue }
+        inq = 0
+      }
+      item = item ch
+      continue
+    }
+    if (ch == "\"" || ch == "\047") { inq = 1; q = ch }
+    else if (ch == "[" || ch == "{") depth++
+    else if (ch == "]" || ch == "}") {
+      if (depth == 0) return cnt + value_counts(item, "")
+      depth--
+    } else if (ch == "," && depth == 0) {
+      cnt += value_counts(item, "")
+      item = ""
+      continue
+    }
+    item = item ch
+  }
+  return cnt + value_counts(item, "")
+}
+
+function count(   v, c, i, t, rest, first, seqind, have, cur1, curc, cnt) {
+  if (!found) return 0
+  v = trim(v1)
+  if (v ~ /^#/) v = ""
+  if (v != "") {
+    rest = ""
+    for (i = 1; i <= nc; i++) {
+      t = trim(kid[i])
+      if (t != "" && (t !~ /^#/ || v ~ /^[|>]/)) rest = rest " " t
+    }
+    c = substr(v, 1, 1)
+    if (c == "[") return flow_count(v " " rest)
+    if (c == "{") return 0
+    t = v
+    sub(/[ \t]#.*$/, "", t)
+    if (t ~ /^(false|False|FALSE|[-+]?0+(\.0*)?)$/) return 0
+    return value_counts(v, rest)
+  }
+  first = 0
+  for (i = 1; i <= nc; i++) {
+    t = trim(kid[i])
+    if (t != "" && t !~ /^#/) { first = i; break }
+  }
+  if (!first) return 0
+  if (trim(kid[first]) !~ /^-([ \t]|$)/) {
+    rest = ""
+    for (i = first; i <= nc; i++) rest = rest " " trim(kid[i])
+    return value_counts(rest, "")
+  }
+  seqind = indent(kid[first])
+  have = 0
+  cnt = 0
+  for (i = first; i <= nc; i++) {
+    t = trim(kid[i])
+    if (t == "") continue
+    if (indent(kid[i]) == seqind && t ~ /^-([ \t]|$)/) {
+      if (have) cnt += value_counts(cur1, curc)
+      have = 1
+      cur1 = substr(t, 2)
+      curc = ""
+      continue
+    }
+    if (t ~ /^#/ && (indent(kid[i]) <= seqind || trim(cur1) !~ /^[|>]/)) continue
+    curc = curc " " t
+  }
+  if (have) cnt += value_counts(cur1, curc)
+  return cnt
+}
+
+FNR == 1 {
+  if ($0 !~ /^---[ \t]*\r?$/) exit
+  infm = 1
+  next
+}
+infm && /^---[ \t]*\r?$/ { exit }
+infm {
+  line = $0
+  sub(/\r$/, "", line)
+  if (!found) {
+    if (line ~ /^tldr:([ \t]|$)/) { found = 1; v1 = substr(line, 6) }
+    next
+  }
+  if (done) next
+  if (line ~ /^[^ \t#-]/) { done = 1; next }
+  if (line ~ /^#/) next
+  kid[++nc] = line
+}
+END { print count() }
+'
+
 CHECKED_REL=""
 CHECKED_WB=""
 TAB=$'\t'
@@ -750,19 +910,8 @@ for f in "${FILES[@]}"; do
   rel="$(relpath "$f")"
 
   has_tldr=0
-  if [ -n "$(fm_list "$f" tldr)" ]; then
-    has_tldr=1
-  else
-    # An inline flow list (tldr: ["a", "b"]) is still a TL;DR to Hugo; an
-    # empty one ([]) is not.
-    inline="$(fm_get "$f" tldr)"
-    if [[ "$inline" == \[*\] ]]; then
-      inline="${inline#[}"
-      inline="${inline%]}"
-      inline="${inline//[[:space:],]/}"
-      [ -n "$inline" ] && has_tldr=1
-    fi
-  fi
+  tldr_items="$("${AWK_CMD[@]}" "$TLDR_AWK" "$f")"
+  [ "${tldr_items:-0}" -gt 0 ] && has_tldr=1
   show_toc=0
   [ "$(fm_get "$f" showToc)" = "true" ] && show_toc=1
 
