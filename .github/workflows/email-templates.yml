@@ -37,7 +37,7 @@ jobs:
       # `make email-validate` resolves locally, instead of a floating Node
       # major with npx fetching mjml at run time.
       - name: Install pinned node and mjml (mise)
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           version: 2026.11.14
           install_args: "node npm:mjml"
