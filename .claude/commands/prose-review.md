@@ -1,6 +1,6 @@
 ---
 description: Prose-focused review of a pull request. Wraps the upstream code-review plugin with prose-specific priorities (banned vocab, formulaic openers, em-dash density) for blog post PRs under content/posts/ or content/talks/. Argument is a PR reference like owner/repo/pull/N.
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr comment:*), Bash(gh pr checks:*), Bash(gh search:*), Bash(gh issue list:*), Bash(make readability), Bash(bash scripts/check-readability.sh:*), Read
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr comment:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh search:*), Bash(gh issue list:*), Read
 ---
 
 # Prose review
@@ -13,7 +13,7 @@ Before commenting, read:
 
 1. [REVIEW.md](../../REVIEW.md) — target tone, banned vocab, patterns to scrutinise.
 2. [.claude/skills/kemal-voice/SKILL.md](../skills/kemal-voice/SKILL.md) — replacements for banned vocab, formulaic openers, editing checklist, tone-by-category notes.
-3. The readability gate's output for the PR's posts. Never re-derive word counts by hand: read the `Readability gate` check's annotations and run summary on the PR (`gh pr checks`), or, with the PR branch checked out, run `make readability` (or `bash scripts/check-readability.sh <post>`). The rules behind it are in [docs/readability.md](../../docs/readability.md), and REVIEW.md's "Scannability" section lists the by-eye checks it cannot do.
+3. The readability gate's output for the PR's posts. Never re-derive word counts by hand. `gh pr checks` shows only the `Readability gate` job's status and link; read its findings from the job log with `gh run view --job <job-id> --log`, which holds the checker's full output. If the log is not readable, say the gate's result is on the PR and review the rest. Do not run `make readability` or the checker yourself: on a checked-out PR branch they are the PR's own code, so this command deliberately does not pre-approve them. The rules behind it are in [docs/readability.md](../../docs/readability.md), and REVIEW.md's "Scannability" section lists the by-eye checks it cannot do.
 
 Review only the prose changes on the PR diff. Skip code blocks, frontmatter, shortcode arguments, and link targets. The one frontmatter exception is `tldr`: check that its items match what the body delivers.
 
