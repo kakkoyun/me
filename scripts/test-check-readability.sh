@@ -595,6 +595,336 @@ EOF
   READABILITY_PARA_ERROR=250 check "$POSTS/a.md"
   expect_rc "env: raising READABILITY_PARA_ERROR turns the error off" 0
   expect_out "env: ...leaving a warning" "warning RD001 paragraph is 200 words"
+
+  # --- HTML blocks versus inline tags ----------------------------------------
+  # Only a CommonMark HTML block start hides a block. A paragraph that opens
+  # with an inline tag is prose like any other.
+  reset
+  post inline.md <<EOF
+$FM
+
+<abbr>ADHD</abbr> is $(words 200)
+
+<kbd>Ctrl</kbd> and $(words 200)
+
+<span class="x">Span</span> $(words 200)
+
+<a href="https://e.com">link</a> $(words 200)
+
+</em> stray closer $(words 200)
+EOF
+  check "$POSTS/inline.md"
+  expect_count "html: a paragraph opening with an inline tag is prose" "error RD001" 5
+  expect_out "html: ...counted from its first line" "content/posts/inline.md:7: error RD001 paragraph is 202 words"
+
+  reset
+  post blocks.md <<EOF
+$FM
+
+Before.
+
+<div class="x">
+$(words 300)
+</div>
+
+<figure>
+$(words 300)
+</figure>
+
+<details>
+<summary>$(words 300)</summary>
+</details>
+
+<span>
+$(words 300)
+</span>
+
+<pre>
+$(words 300)
+
+$(words 300)
+</pre>
+
+<SCRIPT type="text/javascript">
+
+$(words 300)
+</SCRIPT>
+
+<?php $(words 300) ?>
+
+After.
+EOF
+  check "$POSTS/blocks.md"
+  expect_rc "html: block tags, a lone tag, and pre/script through their end tag are skipped" 0
+  expect_no "html: ...with no findings" "RD00"
+
+  reset
+  post interrupt.md <<EOF
+$FM
+
+Lead line.
+<div>
+$(words 300)
+</div>
+EOF
+  READABILITY_TRACE=1 check "$POSTS/interrupt.md"
+  expect_out "html: a block tag interrupts a paragraph" "trace content/posts/interrupt.md:7: para 2 words"
+  expect_no "html: ...so the HTML is not counted" "RD001"
+
+  # --- indented code ---------------------------------------------------------
+  reset
+  post icode.md <<EOF
+$FM
+
+Before.
+
+    \`\`\`text
+    $(words 10)
+
+After $(words 200)
+EOF
+  check "$POSTS/icode.md"
+  expect_out "icode: a fence line inside indented code opens no fence" "content/posts/icode.md:12: error RD001 paragraph is 201 words"
+
+  reset
+  post icode2.md <<EOF
+$FM
+
+Intro.
+
+    - $(words 400)
+    - $(words 400)
+    # not a heading
+
+Outro.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/icode2.md"
+  expect_rc "icode: list-looking lines inside indented code are code" 0
+  expect_out "icode: ...and add no words to the section" "trace content/posts/icode2.md:7: section 2 words"
+
+  reset
+  post icont.md <<EOF
+$FM
+
+$(words 100)
+    $(words 100)
+EOF
+  check "$POSTS/icont.md"
+  expect_out "icode: an indented line continues a paragraph" "content/posts/icont.md:7: error RD001 paragraph is 200 words"
+
+  reset
+  post ilist.md <<EOF
+$FM
+
+1. Example:
+
+       $(words 300)
+
+   Still the first item, $(words 20).
+
+2. Next.
+
+- Bullet.
+
+      $(words 300)
+
+  Continuation of the bullet.
+  - Nested.
+
+        $(words 300)
+
+    Nested continuation.
+
+    \`\`\`sh
+    $(words 300)
+    \`\`\`
+EOF
+  READABILITY_TRACE=1 check "$POSTS/ilist.md"
+  expect_out "icode: code indented past a list item's content column is code" "trace content/posts/ilist.md:7: section 34 words"
+  expect_out "icode: ...while a continuation at the content column is prose" "trace content/posts/ilist.md:11: list 24 words"
+
+  reset
+  post iquote.md <<EOF
+$FM
+
+> Quote intro.
+>
+>     $(words 300)
+>
+> Quote outro.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/iquote.md"
+  expect_out "icode: indented code inside a blockquote is code" "trace content/posts/iquote.md:7: section 4 words"
+
+  # --- tables ----------------------------------------------------------------
+  reset
+  post table.md <<EOF
+$FM
+
+Intro.
+
+Name | Description
+--- | ---
+$(words 300) | x
+alpha | $(words 300)
+
+Lead $(words 5)
+Name | Description
+:-- | --:
+a | $(words 300)
+
+| Name | Description |
+| --- | --- |
+$(words 300) | x
+
+a | b | c
+--- | ---
+
+After.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/table.md"
+  expect_rc "table: tables without outer pipes are skipped" 0
+  expect_no "table: ...with no findings" "RD00"
+  expect_out "table: ...and the paragraph above a header row stays a paragraph" "trace content/posts/table.md:14: para 6 words"
+  expect_out "table: a delimiter row that does not match the header is text" "trace content/posts/table.md:23: para 3 words"
+  expect_out "table: ...so the section holds only prose" "trace content/posts/table.md:7: section 11 words"
+
+  # --- thematic breaks and setext underlines ---------------------------------
+  reset
+  post spaced.md <<EOF
+$FM
+
+$(words 300)
+- - -
+$(words 300)
+* * *
+$(words 300)
+
+Two-dash heading
+--
+$(words 300)
+EOF
+  READABILITY_TRACE=1 READABILITY_SECTION_WARN=1000 check "$POSTS/spaced.md"
+  expect_out "hr: a spaced - - - after a paragraph keeps the paragraph" "trace content/posts/spaced.md:7: para 300 words"
+  expect_out "hr: ...and is a section break" "trace content/posts/spaced.md:7: section 300 words"
+  expect_out "hr: ...so the next section starts at the break" "trace content/posts/spaced.md:8: section 300 words"
+  expect_out "hr: * * * after a paragraph is a break too" "trace content/posts/spaced.md:10: section 300 words"
+  expect_out "hr: a contiguous -- underline is still a setext heading" "trace content/posts/spaced.md:13: section 300 words"
+
+  # --- TL;DR detection matches the renderer ----------------------------------
+  # tldr_case <name> <expect: yes|no> <frontmatter lines...>
+  tldr_case() {
+    local name="$1" want="$2"
+    shift 2
+    reset
+    {
+      printf '%s\n' '---' 'title: "T"' "$@" 'tags:' '  - blog' '---' ''
+      long_body 12
+    } >"$POSTS/tl.md"
+    check "$POSTS/tl.md"
+    if [ "$want" = yes ]; then
+      expect_no "tldr: $name counts" "RD003"
+    else
+      expect_out "tldr: $name does not count" "error RD003"
+    fi
+  }
+  tldr_case "a key with a trailing comment" yes 'tldr:   # optional, 1-5 items' '  - "x"'
+  tldr_case "an unindented block list" yes 'tldr:' '- "x"'
+  tldr_case "a quoted scalar" yes 'tldr: "one line"'
+  tldr_case "a plain scalar" yes 'tldr: one line # comment'
+  tldr_case "a folded block scalar" yes 'tldr: >-' '  one line,' '  folded'
+  tldr_case "an item holding a hash in quotes" yes 'tldr:' '  - "C# is #1"'
+  tldr_case "a plain item with a comment" yes 'tldr:' '  - x  # note'
+  tldr_case "a block-scalar item" yes 'tldr:' '  - |' '    text'
+  tldr_case "a flow list with one real item" yes "tldr: [\" \", 'b']"
+  tldr_case "whitespace-only and empty items" no 'tldr:' '  - " "' "  - ''" $'  - "\t"'
+  tldr_case "null items" no 'tldr:' '  -' '  - ~' '  - null' '  - # nothing'
+  tldr_case "a mapping item (Hugo skips it)" no 'tldr:' '  - Note: this is a map'
+  tldr_case "a nested list item" no 'tldr:' '  - - x' '  - [y]'
+  tldr_case "a flow list of empty strings" no "tldr: ['']"
+  tldr_case "a flow list of blanks" no "tldr: [\" \", '', ~]"
+  tldr_case "an empty flow list" no 'tldr: []'
+  tldr_case "an empty string" no 'tldr: ""'
+  tldr_case "null" no 'tldr: null'
+  tldr_case "false" no 'tldr: false'
+  tldr_case "a key with no items" no 'tldr:   # todo'
+  tldr_case "a blank block scalar" no 'tldr: |' '  '
+  tldr_case "a flow map" no 'tldr: {a: b}'
+
+  # --- highlight shortcode ---------------------------------------------------
+  reset
+  post hl.md <<EOF
+$FM
+
+Intro.
+
+{{< highlight go >}}
+$(wrapped 300)
+
+$(wrapped 300)
+{{< /highlight >}}
+
+{{% highlight sh "linenos=table" %}}
+$(words 300)
+{{% /highlight %}}
+
+{{< highlight text >}}$(words 300){{< /highlight >}}
+
+After.
+EOF
+  check "$POSTS/hl.md"
+  expect_rc "highlight: shortcode bodies are code" 0
+  expect_no "highlight: ...with no findings" "RD00"
+}
+
+# --- path resolution ---------------------------------------------------------
+# A relative file argument resolves against READABILITY_ROOT, which defaults to
+# the checker's own repository, never against the current directory.
+path_suite() {
+  echo "── check-readability (relative paths) ──────────────────"
+  CUR_AWK="awk"
+  local here="$PWD"
+
+  reset
+  post rel.md <<EOF
+$FM
+
+$(words 200)
+EOF
+  mkdir -p "$TMP/elsewhere/content/posts"
+  printf '%s\n\n%s\n' "$FM" "$(words 20)" >"$TMP/elsewhere/content/posts/rel.md"
+  cd "$TMP/elsewhere"
+  check content/posts/rel.md
+  cd "$here"
+  expect_rc "path: a relative path resolves against READABILITY_ROOT, not the CWD" 1
+  expect_out "path: ...and is reported repo-relative" "content/posts/rel.md:7: error RD001"
+
+  cd "$TMP/elsewhere"
+  check "$TMP/elsewhere/content/posts/rel.md"
+  cd "$here"
+  expect_rc "path: an absolute path is used as given" 0
+
+  cd "$TMP"
+  check content/posts/nope.md
+  cd "$here"
+  expect_rc "path: a relative path missing under READABILITY_ROOT is a usage error" 2
+  expect_out "path: ...naming the resolved path" "/repo/content/posts/nope.md"
+
+  # Unset: the checker's own repository. A copy of the checker in a temp tree
+  # makes that tree the default root.
+  rm -rf "$TMP/own"
+  mkdir -p "$TMP/own/scripts/lib" "$TMP/own/content/posts"
+  cp "$SCRIPT" "$TMP/own/scripts/"
+  cp "$SCRIPT_DIR/lib/frontmatter.sh" "$TMP/own/scripts/lib/"
+  printf '%s\n\n%s\n' "$FM" "$(words 200)" >"$TMP/own/content/posts/rel.md"
+  cd "$TMP/elsewhere"
+  set +e
+  env -u READABILITY_ROOT GITHUB_ACTIONS= GITHUB_STEP_SUMMARY= bash "$TMP/own/scripts/check-readability.sh" content/posts/rel.md >"$TMP/out" 2>&1
+  RC=$?
+  set -e
+  cd "$here"
+  expect_rc "path: with READABILITY_ROOT unset, the checker's repository is the root" 1
+  expect_out "path: ...so the CWD's same-named file is not the one checked" "content/posts/rel.md:7: error RD001"
 }
 
 # --- awk-independent cases ---------------------------------------------------
@@ -655,6 +985,7 @@ for candidate in awk mawk gawk original-awk nawk "busybox awk"; do
 done
 
 config_suite
+path_suite
 for CUR_AWK in "${AWKS[@]}"; do
   suite
 done
