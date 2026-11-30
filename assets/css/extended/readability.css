@@ -1,0 +1,326 @@
+/* Readability layer: structure for skimming and for finding your place again.
+   reading.css owns the reading surface (serif body, size, leading, measure,
+   amber accent) and none of that changes here. This file adds the cues an
+   easily distracted reader leans on: highlights and bold that stand out,
+   quotes that are not walls of italic, headings that sit with their own
+   section, visible section breaks, a TL;DR box and a reading progress bar.
+   Theme-aware through the existing custom properties; dark values live under
+   :root[data-theme="dark"] like the rest of css/extended.
+
+   Pairs with:
+     - config.yaml                     (goldmark extras.mark: ==text== -> <mark>)
+     - layouts/partials/tldr.html      (emits the .tldr box from front matter)
+     - layouts/_default/single.html    (renders tldr.html, emits .reading-progress)
+     - assets/css/extended/reading.css (the accent and --code-bg tokens used here)
+
+   Load order and scope: Hugo concatenates css/extended/*.css alphabetically,
+   so this file loads BEFORE reading.css. Body rules are scoped to
+   `.post-content.md-content`, which is the article body in single.html and
+   nothing else (the homepage's Recent Notes/Issues columns and the graph page
+   also use .post-content). The extra class also out-specifies reading.css
+   where both set the same property (h2 margin, blockquote italic).
+
+   What it changes:
+     1. <mark> (==text==): a calm amber wash, padded, wrapping cleanly.
+     2. <strong>: semibold in an ink distinct from body text. Light --primary
+        is rgb(30,30,30) against --content rgb(31,31,31), so it needs its own
+        colour rather than --primary.
+     3. Plain blockquotes drop the italic (synthesised, since only the upright
+        Source Serif 4 is loaded) and keep the accent rule. Admonitions are
+        excluded and unchanged, and so is the block rhythm inside them.
+     4. Heading rhythm: more space above h2/h3 than below, h3 a step down
+        from h2, balanced heading wraps, pretty paragraph wraps.
+     5. <hr>: a short centred accent rule with room around it.
+     6. A little air between list items.
+     7. The TL;DR box, in the admonition idiom (--code-bg panel, accent edge).
+     8. A CSS-only reading progress bar (scroll-driven animation). No JS.
+*/
+
+:root {
+  /* Highlight wash for <mark>. Text on it is --primary. */
+  --mark-bg: #f5dcae;
+  /* Ink for <strong>: a deep rust from the accent family. */
+  --strong-ink: #7c2d12;
+  /* Accent dark enough for small text on the --code-bg panel (4.5:1+);
+     --accent itself is 4.42:1 there in the light theme. */
+  --accent-ink: #92400e;
+}
+
+:root[data-theme="dark"] {
+  --mark-bg: #574124;
+  --strong-ink: #f3e2c7;
+  --accent-ink: var(--accent);
+}
+
+/* ---- 1. Highlights ------------------------------------------------------ */
+
+.post-content.md-content mark,
+.tldr mark {
+  padding: 0.05em 0.25em;
+  border-radius: 0.2em;
+  background: var(--mark-bg);
+  color: var(--primary);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+@media (forced-colors: active) {
+  .post-content.md-content mark,
+  .tldr mark {
+    forced-color-adjust: none;
+    background: Mark;
+    color: MarkText;
+  }
+
+  /* forced-color-adjust: none is inherited, so anything inside a mark keeps
+     its author colours. An inline-code chip would keep its --code-bg (dark
+     in the dark theme) under black MarkText; clear it so the system Mark
+     colour shows through. `.tldr mark code` out-specifies the `.tldr code`
+     chip rule in section 7, which `.tldr mark *` alone ties and loses to. */
+  .post-content.md-content mark *,
+  .tldr mark *,
+  .tldr mark code {
+    background: transparent;
+    color: inherit;
+  }
+}
+
+/* A highlight inside a link ([==x==](url)): the mark's ink replaces the link
+   colour, and the link's own underline is drawn in --accent-soft, 1.19:1
+   (light) and 1.36:1 (dark) on the mark wash. The mark draws its own
+   underline in its ink, at the inherited link offset, so the link still
+   reads as one. */
+.post-content.md-content a mark,
+.tldr a mark {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+}
+
+/* ---- 2. Bold ------------------------------------------------------------ */
+
+.post-content.md-content strong,
+.tldr strong {
+  font-weight: 600;
+  color: var(--strong-ink);
+}
+
+/* Bold keeps the colour of the surface it sits on wherever the rust ink
+   would be wrong: inside a link or a heading (their own colour), inside a
+   highlight (the mark ink; in forced colours that is MarkText, and
+   forced-color-adjust: none on the mark is inherited, so the rust would
+   otherwise survive on the system Mark colour), and inside a tooltip bubble,
+   whose dark surface (sidenotes-tooltips.css) puts rust at 1.84:1. */
+.post-content.md-content a strong,
+.post-content.md-content :is(h1, h2, h3, h4, h5, h6) strong,
+.post-content.md-content mark strong,
+.post-content.md-content .tooltip-bubble strong,
+.tldr a strong,
+.tldr mark strong {
+  color: inherit;
+}
+
+/* A link inside a highlight takes the mark ink too: the accent link colour
+   is only 3.76:1 (light) and 4.10:1 (dark) on the mark wash. The underline,
+   in the same ink, is what still marks it as a link. */
+.post-content.md-content mark a,
+.tldr mark a {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+/* ---- 3. Blockquotes ----------------------------------------------------- */
+
+/* reading.css keeps the accent rule, colour and serif; only the italic goes.
+   Long italic passages are harder to read, and this one is synthesised. */
+.post-content.md-content blockquote:not(.admonition) {
+  font-style: normal;
+}
+
+/* ---- 4. Heading rhythm -------------------------------------------------- */
+
+.post-content.md-content :is(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+
+/* Admonitions keep their current layout exactly, so the block-level rhythm
+   here (pretty wrapping, list spacing) skips their contents. Inline
+   emphasis (mark, strong) still applies inside them. */
+.post-content.md-content :is(p, li):not(.admonition *) {
+  text-wrap: pretty;
+}
+
+/* A heading belongs to the section below it: generous space above, tight
+   below. Size stays as reading.css sets it (25px). */
+.post-content.md-content h2 {
+  margin-top: 3rem;
+  margin-bottom: 1rem;
+  line-height: 1.3;
+}
+
+/* A clear step down from h2 (PaperMod's 24px h3 sat 1px under it). */
+.post-content.md-content h3 {
+  margin-top: 2.25rem;
+  margin-bottom: 0.6rem;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* An h3 directly under its h2 stays with it. */
+.post-content.md-content h2 + h3 {
+  margin-top: 1.25rem;
+}
+
+/* ---- 5. Section breaks -------------------------------------------------- */
+
+/* A border, not PaperMod's background fill, so it survives forced colours. */
+.post-content.md-content hr {
+  width: 4rem;
+  height: 0;
+  margin: 3rem auto;
+  background: none;
+  border: 0;
+  border-top: 3px solid var(--accent);
+  border-radius: 3px;
+}
+
+/* ---- 6. Lists ----------------------------------------------------------- */
+
+.post-content.md-content li + li:not(.admonition *) {
+  margin-top: 0.45em;
+}
+
+/* ---- 7. TL;DR box ------------------------------------------------------- */
+
+/* Sits between the series nav and the ToC, outside .post-content, so it sets
+   its own serif. Same idiom as .admonition: --code-bg panel, 3px accent edge,
+   --radius corners, a small coloured label. */
+.tldr {
+  margin: var(--content-gap) 0;
+  padding: 0.85rem 1.15rem 0.95rem;
+  background: var(--code-bg);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--content);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+/* Label styled like the .post-kicker line above the title. A <p>, not a
+   heading, so it stays out of the ToC and the outline. */
+.tldr-title {
+  margin: 0 0 0.4rem;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent-ink);
+}
+
+.tldr-list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.tldr-list li + li {
+  margin-top: 0.4em;
+}
+
+.tldr-list li::marker {
+  color: var(--accent);
+}
+
+.tldr a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-soft);
+  text-underline-offset: 0.2em;
+}
+
+.tldr a:hover {
+  text-decoration-color: var(--accent-ink);
+}
+
+/* Inline code chips sit on the page tone, since the panel is --code-bg. */
+.tldr code {
+  padding: 0.1em 0.3em;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+  font-size: 0.85em;
+  background: var(--theme);
+  border-radius: 0.2rem;
+}
+
+/* ---- 8. Reading progress bar -------------------------------------------- */
+
+/* single.html emits one empty <div class="reading-progress" aria-hidden="true">
+   on pages with a body. Without scroll-driven animation support it stays
+   hidden; there is no JS fallback on purpose. */
+.reading-progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .reading-progress {
+    display: block;
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    /* Under the tooltips (40), the back-to-top link (99) and the mobile menu
+       (100). It never takes pointer events, so it cannot block a control. */
+    z-index: 30;
+    height: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    pointer-events: none;
+    animation-name: reading-progress;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+  }
+
+  @keyframes reading-progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+/* Track the article, not the page. The root scroller above also counts the
+   newsletter form, the tags, the comments and the footer, so the bar is not
+   full when the reader finishes the article, and it slides back when
+   lazy-loaded comments grow the page. A view timeline on the article body
+   fixes both: `contain` runs from the article's top reaching the top of the
+   viewport (0%) to its bottom reaching the bottom of the viewport (100%).
+   timeline-scope hoists the name to .post-single so the progress element,
+   a sibling of the body, can use it. Browsers without timeline-scope keep
+   the root scroller version above. */
+@supports (animation-timeline: view()) and (timeline-scope: none) {
+  .post-single {
+    timeline-scope: --article;
+  }
+
+  .post-content.md-content {
+    view-timeline: --article block;
+  }
+
+  .reading-progress {
+    animation-timeline: --article;
+    animation-range: contain 0% contain 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-progress {
+    display: none;
+  }
+}
+
+@media print {
+  .reading-progress {
+    display: none;
+  }
+}

@@ -145,6 +145,12 @@ markup:
   goldmark:
     renderer:
       unsafe: true
+    extensions:
+      extras:
+        # ==text== -> <mark>text</mark>. Styled in
+        # assets/css/extended/readability.css.
+        mark:
+          enable: true
 menu:
   main:
     - name: "Now"

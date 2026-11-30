@@ -61,6 +61,15 @@ collections:
         name: description
         widget: string
 
+      # Rendered by layouts/partials/tldr.html above the body and at the top
+      # of the index.md alternate. An empty list renders no box.
+      - label: TL;DR
+        name: tldr
+        widget: list
+        required: false
+        max: 5
+        hint: 'Optional. 1-5 items, one short sentence each, shown in a box above the post. Inline markdown works: `**bold**`, `==highlight==`, `[link](/posts/x/)`. Leave empty for no box.'
+
       - label: Date
         name: date
         widget: datetime

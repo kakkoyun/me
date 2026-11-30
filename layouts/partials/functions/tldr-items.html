@@ -1,0 +1,30 @@
+{{- /* Normalise front matter `tldr` into a slice of trimmed, non-empty strings.
+       Shared by layouts/partials/tldr.html (the HTML box) and
+       layouts/_default/single.md (the index.md alternate), so both always
+       agree on what counts as an item.
+
+       Always returns a slice, so callers can `range` or `with` the result:
+         - absent, null, "", false, 0, [] -> empty slice (no box)
+         - a bare string                  -> one item, so a hand-edited post
+                                             does not fail the build
+         - a list                         -> its non-blank items
+       A map (or a nested list or map as an item) is not a takeaway: it is
+       skipped with a build warning instead of aborting the build. */ -}}
+{{- $raw := .Params.tldr -}}
+{{- $items := slice -}}
+{{- if $raw -}}
+  {{- if reflect.IsMap $raw -}}
+    {{- warnf "%s: tldr must be a list of strings, got a map; ignored" .RelPermalink -}}
+    {{- $raw = slice -}}
+  {{- else if not (reflect.IsSlice $raw) -}}
+    {{- $raw = slice $raw -}}
+  {{- end -}}
+  {{- range $raw -}}
+    {{- if or (reflect.IsMap .) (reflect.IsSlice .) -}}
+      {{- warnf "%s: tldr items must be strings; skipped one" $.RelPermalink -}}
+    {{- else -}}
+      {{- with trim (string .) " \t\r\n" }}{{ $items = $items | append . }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $items -}}

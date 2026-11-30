@@ -8,6 +8,11 @@
           after the tags, before the newsletter form.
        4. A `.post-kicker` line (category · series) sits above the title,
           styled by assets/css/extended/fragments.css.
+       5. The tldr partial (front matter `tldr` list) renders after the
+          series-nav, before the ToC.
+       6. An empty `.reading-progress` element precedes `.post-content`:
+          the CSS-only reading progress bar in
+          assets/css/extended/readability.css. Only pages with a body get it.
        Keep in sync with the theme on PaperMod bumps. */ -}}
 {{- define "main" }}
 
@@ -54,11 +59,13 @@
   {{- $isHidden := (.Param "cover.hiddenInSingle") | default (.Param "cover.hidden") | default false }}
   {{- partial "cover.html" (dict "cxt" . "IsSingle" true "isHidden" $isHidden) }}
   {{- partial "series-nav.html" . }}
+  {{- partial "tldr.html" . }}
   {{- if (.Param "ShowToc") }}
   {{- partial "toc.html" . }}
   {{- end }}
 
   {{- if .Content }}
+  <div class="reading-progress" aria-hidden="true"></div>
   <div class="post-content md-content">
     {{- if not (.Param "disableAnchoredHeadings") }}
     {{- partial "anchored_headings.html" .Content -}}
