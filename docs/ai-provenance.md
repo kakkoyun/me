@@ -113,6 +113,30 @@ quickest way to settle an argument about one image.
 Note it reads **files**, not prose. It is not a text-watermark checker, and
 nothing in it changes the picture below.
 
+### What the image half does not cover
+
+Two gaps are real, known, and deliberately not closed in code. Both would need
+a network fetch inside `make test`, and every other suite in `scripts/` is
+offline and deterministic by design — a gate that reaches the network is a gate
+that goes red on someone else's outage.
+
+**Remote images are not scanned.** `responsive-image.html` fetches remote
+covers and inline images at build time (YouTube thumbnails for talks, and
+`content/posts/ice-and-fire.md` references images by URL). The traversal here
+walks local directories only, so a generated image referenced by URL publishes
+unchecked. In practice the remote set is YouTube thumbnails, but the limit is
+the limit: if you want a remote image gated, download it into
+`static/uploads/` and reference it locally.
+
+**An external manifest reference reads as `clean`.** C2PA allows an asset to
+carry a *pointer* to a manifest stored elsewhere rather than an embedded one
+(`c2patool -r` produces this). Nothing matches in the byte scan, so the file is
+reported as having no manifest at all — even if the manifest it points to
+declares AI generation. Closing this means dereferencing the pointer, i.e. the
+network again. Worth knowing before trusting a `clean` verdict on an asset from
+an unfamiliar pipeline; `c2patool` on `PATH` is the local answer, since it
+resolves the reference itself.
+
 ### Why source files, not the build
 
 Hugo's image pipeline (`layouts/partials/functions/responsive-image.html`)
@@ -217,10 +241,16 @@ aiAssisted:
   - draft
 ```
 
-The key is free-form — `draft`, `research`, `images`, `translation` — and is
-declared as `widget: hidden` on all three CMS collections so Sveltia does not
-drop it on save (see [sveltia-cms.md](sveltia-cms.md)). Drafts are skipped
-entirely; the gate is about what publishes.
+**The list must have at least one item** — presence of the key is not
+disclosure. `aiAssisted: false`, `aiAssisted: []` and a bare `aiAssisted:` with
+nothing under it all fail, because each is a way of naming the key to make the
+gate stop complaining without saying anything. The items themselves are
+free-form: `draft`, `research`, `images`, `translation`.
+
+The key is declared as `widget: hidden` on all three CMS collections so Sveltia
+does not drop it on save (see [sveltia-cms.md](sveltia-cms.md)). Drafts are
+skipped entirely; the gate is about what publishes, and that includes section
+index pages (`_index.md`), which carry real prose.
 
 ## Heuristic classifiers: deliberately not wired in
 
@@ -245,6 +275,22 @@ contract is the same.
 
 ## Making it block
 
-The check fails `make test`, which runs in the `lint.yml` workflow. For that to
-actually prevent a merge, `lint` must be a required status check in the `master`
-ruleset — the script exiting 1 blocks nothing on its own if the job is advisory.
+The check fails `make test`, which runs in the `lint.yml` workflow. The script
+exiting 1 blocks nothing on its own while the job is advisory, so making it
+blocking means adding a required status check to the `master` ruleset.
+
+**The check to require is `Script tests`, not `lint`.** `lint.yml` is *named*
+Lint but emits no check by that name — its jobs report as `ShellCheck`,
+`actionlint`, `shfmt` and `Script tests` (`.github/workflows/lint.yml`), and
+`Script tests` is the one that runs `make test`. Requiring `lint` would leave
+every PR waiting on a status that never arrives.
+
+**One prerequisite before enabling it.** The repo's automation PRs — the daily
+notes update from `main.yml` and the promotion-ledger stamp — are opened with
+`GITHUB_TOKEN`, and GitHub deliberately suppresses workflow events for
+token-authored actions (`main.yml` documents this in the comment above its
+PR step). No `pull_request` event means no `Script tests` run, which means a
+required check that can never be satisfied: those PRs would sit unmergeable,
+and a promotion could then succeed without recording its ledger. Arrange for
+the check to run on them first — a scoped GitHub App token is the usual
+answer — or exempt those branches in the ruleset.

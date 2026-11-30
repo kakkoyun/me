@@ -148,6 +148,48 @@ reset
 write_plain_image midjourney-talk-slide.png
 assert_rc "an unsigned file whose NAME says midjourney passes" 0 "$(rc_of)"
 
+# Unanchored generator tokens matched ordinary strings. aux:ImageNumber is a
+# standard XMP field, so this case failed the gate on signed camera captures —
+# the single worst false positive in the check.
+reset
+write_signed_image exif.jpeg \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture' \
+  'aux:ImageNumber="12345"'
+assert_rc "aux:ImageNumber does not read as Imagen" 0 "$(rc_of)"
+
+reset
+write_signed_image byline.jpeg \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture' \
+  'photographer: Sora Tanaka'
+assert_rc "a photo credited to a person named Sora passes" 0 "$(rc_of)"
+
+reset
+write_signed_image funder.jpeg \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture' \
+  'Sponsored by a philanthropic foundation'
+assert_rc "philanthropic does not read as anthropic" 0 "$(rc_of)"
+
+# The anchoring must not cost real detections.
+reset
+write_signed_image imagen.png 'claim_generator' 'Imagen 3'
+assert_rc "Imagen 3 as a generator still fails" 1 "$(rc_of)"
+
+reset
+write_signed_image openai.png 'claim_generator' 'OpenAI Sora'
+assert_rc "OpenAI as a generator still fails" 1 "$(rc_of)"
+
+# A marked image larger than a pipe buffer. This is the shape that made the
+# old `printf | grep -q` pipeline a fail-open risk under pipefail.
+reset
+{
+  printf '\xff\xd8\xff\xe0JFIF'
+  printf 'jumb\x00jumdc2pa'
+  printf '\x00http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia\x00'
+  head -c 400000 /dev/zero | tr '\0' 'A'
+  printf '\xff\xd9'
+} >"$TMP/static/uploads/big-generated.jpeg"
+assert_rc "a marked image far larger than a pipe buffer still fails" 1 "$(rc_of)"
+
 reset
 write_plain_image screenshot.png 'I generated this with DALL-E, said the post'
 assert_rc "generator names in an unsigned file's bytes pass" 0 "$(rc_of)"
@@ -280,12 +322,45 @@ assert_rc "a detector that errors fails the check" 1 \
   "$(rc_with_detector "$TMP/detect-broken")"
 
 # A nested `aiAssisted:` under some other key must not count as disclosure —
-# fm_has anchors to column 0 precisely so this stays a failure.
+# the lookup anchors to column 0 precisely so this stays a failure.
 reset
 write_post post.md 'title: "A Post"
 cover:
   aiAssisted: true'
 assert_rc "a nested aiAssisted is not disclosure" 1 "$(rc_with_detector "$TMP/detect-hit")"
+
+# Declaring the key without declaring anything is not disclosure either. These
+# are the three spellings that let a watermarked post through when presence of
+# the key was the whole test.
+reset
+write_post post.md 'title: "A Post"
+aiAssisted: false'
+assert_rc "aiAssisted: false is not disclosure" 1 "$(rc_with_detector "$TMP/detect-hit")"
+
+reset
+write_post post.md 'title: "A Post"
+aiAssisted: []'
+assert_rc "an empty inline aiAssisted list is not disclosure" 1 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
+reset
+write_post post.md 'title: "A Post"
+aiAssisted:
+tags:
+  - blog'
+assert_rc "a bare aiAssisted key with no items is not disclosure" 1 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
+# Section index files carry published prose, so the detector has to see them.
+reset
+printf -- '---\ntitle: "Notes"\n---\n\nBody text.\n' >"$TMP/content/posts/_index.md"
+assert_rc "_index.md is gated like any other published page" 1 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
+reset
+printf -- '---\ntitle: "Notes"\naiAssisted:\n  - draft\n---\n\nBody.\n' \
+  >"$TMP/content/posts/_index.md"
+assert_rc "a disclosed _index.md passes" 0 "$(rc_with_detector "$TMP/detect-hit")"
 
 # --- summary --------------------------------------------------------------
 

@@ -158,15 +158,38 @@ AI_SOURCE_TYPE_RE='algorithmicmedia|compositesynthetic'
 # common given name, so a photo credited to a Claude would be flagged for the
 # author's name rather than for anything about the image. The vendor-specific
 # spellings below are the ones that actually appear in a claim generator.
-AI_GENERATOR_RE='dall[[:punct:]]?e|midjourney|stable[[:space:]]?diffusion|firefly|imagen|gpt-image|anthropic|claude\.ai|sora|flux\.1|ideogram'
+#
+# Every alternative is \b-anchored, because this is a byte scan over a whole
+# file with no field scoping: an unanchored token matches anything that merely
+# contains it. Three did, and all three were found by review rather than by
+# this script's own tests:
+#
+#   imagen      matched aux:ImageNumber, a STANDARD XMP field — so a signed
+#               camera capture failed the gate. The worst case of the three:
+#               it fires on exactly the kind of file this site is full of.
+#   anthropic   matched "philanthropic".
+#   sora        matched a credit line like "Sora Tanaka". A bare given name
+#               cannot be anchored out of trouble, so it is gone; "openai"
+#               replaces it and covers Sora, DALL·E and gpt-image together.
+#
+# Anchoring is necessary but not sufficient — \bfirefly\b still matches a
+# caption about insects. That is why this tier is the weak one, reported as
+# ai:tool rather than ai:source, and why the allowlist exists.
+AI_GENERATOR_RE='\bdall[[:punct:]]?e\b|\bmidjourney\b|\bstable[[:space:]]?diffusion\b|\bfirefly\b|\bimagen\b|\bgpt-image\b|\banthropic\b|\bclaude\.ai\b|\bopenai\b|\bflux\.1\b|\bideogram\b'
 
 # has_c2pa_manifest <file> — a JUMBF/C2PA manifest store is present.
 #
 # Both markers must appear: "jumd" alone is a generic JUMBF description box and
 # shows up in unrelated metadata, while the "c2pa" label is what makes the box
 # tree a Content Credentials manifest store.
+# LC_ALL=C throughout: every read here is byte-oriented. In a UTF-8 locale a
+# BSD/macOS tr or grep can reject arbitrary image bytes as an illegal multibyte
+# sequence, and because the failure was swallowed it turned a marked image into
+# a "signed" verdict — a fail-open on the maintainer's own laptop. GNU
+# coreutils does not have the problem (verified), but the C locale is both the
+# correct thing to ask for and free.
 has_c2pa_manifest() { # <file>
-  grep -aq 'jumd' "$1" 2>/dev/null && grep -aq 'c2pa' "$1" 2>/dev/null
+  LC_ALL=C grep -aq 'jumd' "$1" 2>/dev/null && LC_ALL=C grep -aq 'c2pa' "$1" 2>/dev/null
 }
 
 # classify_image <file> — print a verdict token and return 0.
@@ -199,10 +222,17 @@ classify_image() { # <file>
       echo clean
       return 0
     fi
-    text="$(tr -cs '[:print:]' '\n' <"$file" 2>/dev/null || true)"
+    text="$(LC_ALL=C tr -cs '[:print:]' '\n' <"$file" 2>/dev/null || true)"
   fi
 
-  if printf '%s' "$text" | grep -qiE "$AI_SOURCE_TYPE_RE"; then
+  # Herestrings, not `printf … | grep -q`. Under `set -o pipefail` a grep -q
+  # that matches early can close the pipe before printf has finished writing;
+  # printf then dies of SIGPIPE, the pipeline reports its status, and a
+  # positive match reads as no match. That is a fail-open whose likelihood
+  # grows with file size. It did not reproduce on GNU grep here — grep -q
+  # drained 20 MB rather than exiting early — but a herestring removes the
+  # pipeline, and with it the whole class, at no cost.
+  if LC_ALL=C grep -qiE "$AI_SOURCE_TYPE_RE" <<<"$text"; then
     echo ai:source
     return 0
   fi
@@ -215,7 +245,7 @@ classify_image() { # <file>
   # cannot be reliably told apart from a neighbouring pair. The manifest
   # precondition in has_c2pa_manifest is what keeps this from firing on ordinary
   # files, and the allowlist is the remedy when it fires anyway.
-  if printf '%s' "$text" | grep -qiE "$AI_GENERATOR_RE"; then
+  if LC_ALL=C grep -qiE "$AI_GENERATOR_RE" <<<"$text"; then
     echo ai:tool
     return 0
   fi
@@ -307,7 +337,13 @@ check_text() {
     case "$rc" in
       0) ;;
       10)
-        if fm_has "$file" aiAssisted; then
+        # Presence of the key is not disclosure. fm_has only greps for
+        # "^aiAssisted:", so `aiAssisted: false`, `aiAssisted: []` and a bare
+        # `aiAssisted:` with nothing under it all passed a watermarked post —
+        # the three spellings someone reaches for to make a gate shut up.
+        # fm_list returns the non-empty items of the documented block list, so
+        # requiring one item means disclosure has to actually say something.
+        if [ -n "$(fm_list "$file" aiAssisted)" ]; then
           TEXT_DISCLOSED=$((TEXT_DISCLOSED + 1))
         else
           TEXT_BAD+=("$rel")
@@ -315,7 +351,13 @@ check_text() {
         ;;
       *) TEXT_ERRORS+=("${rel}"$'\t'"exit ${rc}") ;;
     esac
-  done < <(find "${dirs[@]}" -type f -name '*.md' ! -name '_index.md' 2>/dev/null | sort)
+    # _index.md is NOT excluded. Section index files carry published prose —
+    # content/notes/_index.md and the newsletter index are both rendered by
+    # layouts/_default/list.html — so skipping them left real pages ungated.
+    # Caveat for whoever enables a detector: content/notes/_index.md is
+    # rewritten daily by main.yml from an RSS feed, so a detector that fires on
+    # it will fail that automation's PR, not a human's.
+  done < <(find "${dirs[@]}" -type f -name '*.md' 2>/dev/null | sort)
 }
 
 # ── Run ───────────────────────────────────────────────────────────────────────
