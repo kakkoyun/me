@@ -47,8 +47,8 @@ Every captured draft goes through the same two checks, run from the blog
 repository:
 
 ```bash
-make prose          # Vale; fix errors, read the rest
-make readability    # the readability gate (docs/readability.md); 0 errors
+mise exec -- vale content/posts/<slug>.md                 # Vale on the draft only; fix errors, read the rest
+bash scripts/check-readability.sh content/posts/<slug>.md # the readability gate (docs/readability.md); 0 errors
 ```
 
 A short post rarely needs a `tldr`, but paragraph length and emphasis still

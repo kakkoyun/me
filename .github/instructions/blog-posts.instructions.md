@@ -51,8 +51,10 @@ These need judgment, and they are where a review adds the most:
 - One idea per paragraph. When a paragraph changes subject halfway, it should
   split there, and the new paragraph should open with its own point.
 - A `==mark==` sits on the one load-bearing phrase of its paragraph, not on a
-  whole sentence, and most sections need none. Bold is for terms the reader
-  must not miss, not for decoration.
+  whole sentence. A section has at most one mark, and most sections need
+  none: two marks in different paragraphs of one section is a finding even
+  though the gate only counts marks per paragraph. Bold is for terms the
+  reader must not miss, not for decoration.
 - Every `tldr` item is a takeaway the body delivers. A teaser, a table of
   contents or a claim the body never makes is a finding.
 - Lists hold steps, options and checklists. A story stays in prose: chopping a

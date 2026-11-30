@@ -179,6 +179,9 @@ rule_map() {
 }
 
 # scan_file <cfg> <map> <rel-path> <file> <summary:0|1> — print problems.
+# $TMP/known lists every READABILITY_ name the checker reads (see
+# check_thresholds): a NAME=number token that is neither a threshold nor one
+# of those settings is a typo, and fails rather than being skipped.
 scan_file() {
   awk -v rel="$3" -v summary="$5" '
     FILENAME == ARGV[1] {
@@ -187,6 +190,7 @@ scan_file() {
       next
     }
     FILENAME == ARGV[2] { rule[$1] = $2; next }
+    FILENAME == ARGV[3] { known[$1] = 1; next }
     function problem(msg) {
       printf "%s:%d: %s\n", rel, FNR, msg
       bad = 1
@@ -201,7 +205,12 @@ scan_file() {
         eq = index(tok, "=")
         name = substr(tok, 1, eq - 1)
         value = substr(tok, eq + 1)
-        if (!(name in live)) continue
+        if (!(name in live)) {
+          # A setting such as READABILITY_TRACE=1 is fine; anything else is a typo.
+          if (!(name in known))
+            problem(name " is not a setting of scripts/check-readability.sh (misspelled?)")
+          continue
+        }
         seen[name] = 1
         if (value != live[name])
           problem(tok " but --print-config says " name "=" live[name])
@@ -225,7 +234,7 @@ scan_file() {
           }
       exit bad
     }
-  ' "$1" "$2" "$4"
+  ' "$1" "$2" "$TMP/known" "$4"
 }
 
 # check_thresholds <root> <cfg> — print problems, exit 1 if there are any.
@@ -237,6 +246,9 @@ check_thresholds() {
     return 1
   fi
   rule_map "$doc" >"$TMP/map"
+  # Every READABILITY_ name the checker reads, thresholds and settings
+  # (ROOT, BASELINE, TRACE, AWK) alike, so a new setting needs no edit here.
+  grep -o 'READABILITY_[A-Z_]*' "$CHECKER" | sort -u >"$TMP/known"
   if [ ! -s "$cfg" ] || [ ! -s "$TMP/map" ]; then
     echo "no thresholds found in --print-config or in the rule table of docs/readability.md"
     return 1
@@ -440,6 +452,16 @@ thresholds_fixture
 grep -v 'READABILITY_TOC_HEADINGS' "$FX/.agents/skills/kemal-voice/references/readable-structure.md" >"$TMP/edit"
 mv "$TMP/edit" "$FX/.agents/skills/kemal-voice/references/readable-structure.md"
 expect "thresholds: a rule summary missing a threshold fails" fail check_thresholds "$FX" "$LIVE_CFG"
+
+thresholds_fixture
+echo "| RD003 | \`READABILITY_TLDR_WORD=$(sed -n 's/^READABILITY_TLDR_WORDS=//p' "$LIVE_CFG")\` |" >>"$FX/AGENTS.md"
+expect "thresholds: a misspelled threshold name fails" fail check_thresholds "$FX" "$LIVE_CFG"
+
+thresholds_fixture
+# The backticks are markdown inline code, not a command substitution.
+# shellcheck disable=SC2016
+echo 'Run with `READABILITY_TRACE=1` to see every block.' >>"$FX/REVIEW.md"
+expect "thresholds: a non-threshold setting such as TRACE passes" pass check_thresholds "$FX" "$LIVE_CFG"
 
 apply_fixture() {
   rm -rf "$FX"
