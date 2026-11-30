@@ -113,6 +113,34 @@ quickest way to settle an argument about one image.
 Note it reads **files**, not prose. It is not a text-watermark checker, and
 nothing in it changes the picture below.
 
+### The second, weaker signal: generator names
+
+A manifest that carries no `digitalSourceType` can still name the tool that
+made the file. The check matches a short list of generative vendors against the
+manifest bytes and reports that as `ai:tool` — a weaker verdict than
+`ai:source`, though both fail.
+
+Matching them needs a boundary rule, and both obvious rules are wrong. The
+reasoning is in the comment block above `AI_GENERATOR_TOKENS`, but the short
+version is worth having here, because both failure modes shipped:
+
+- **Unanchored**, a token matches any word containing it. `imagen` matched
+  `aux:ImageNumber`, a standard XMP field, so signed camera captures failed the
+  gate.
+- **Word-anchored**, the token misses CBOR. A CBOR text string is framed by a
+  header byte `0x60+length`, which for every length 1–23 is a lowercase
+  letter — `OpenAI` arrives as `fOpenAI`, and a left word boundary never
+  matches.
+
+What discriminates is the header byte's *value*: `chr(0x60+len(token))` is the
+frame, anything else is an ordinary word. `fOpenAI` passes that test;
+`philanthropic` ('l' where `anthropic` would need 'i') does not.
+
+Two things follow. A token that is also a common word or name cannot be saved
+by any boundary rule — which is why `sora` is gone for good and `openai` covers
+that vendor instead. And the tier stays heuristic regardless: `firefly` still
+matches a caption about insects. That is what the allowlist is for.
+
 ### What the image half does not cover
 
 Two gaps are real, known, and deliberately not closed in code. Both would need

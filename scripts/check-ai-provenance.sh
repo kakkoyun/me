@@ -77,7 +77,10 @@ ALLOW_PATTERNS=()
 load_allowlist() {
   [ -f "$AI_PROV_ALLOWLIST" ] || return 0
   local line
-  while IFS= read -r line; do
+  # `|| [ -n "$line" ]` catches a final line with no trailing newline: plain
+  # read returns false at EOF and the loop body never runs, so the last pattern
+  # in an unterminated file was dropped and the image it excepted still failed.
+  while IFS= read -r line || [ -n "$line" ]; do
     line="${line%%#*}"
     # Trim surrounding whitespace; a bare comment line collapses to empty.
     line="$(printf '%s' "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
@@ -159,23 +162,62 @@ AI_SOURCE_TYPE_RE='algorithmicmedia|compositesynthetic'
 # author's name rather than for anything about the image. The vendor-specific
 # spellings below are the ones that actually appear in a claim generator.
 #
-# Every alternative is \b-anchored, because this is a byte scan over a whole
-# file with no field scoping: an unanchored token matches anything that merely
-# contains it. Three did, and all three were found by review rather than by
-# this script's own tests:
+# Matching these needs a boundary rule, and both obvious rules are wrong.
 #
-#   imagen      matched aux:ImageNumber, a STANDARD XMP field — so a signed
-#               camera capture failed the gate. The worst case of the three:
-#               it fires on exactly the kind of file this site is full of.
-#   anthropic   matched "philanthropic".
-#   sora        matched a credit line like "Sora Tanaka". A bare given name
-#               cannot be anchored out of trouble, so it is gone; "openai"
-#               replaces it and covers Sora, DALL·E and gpt-image together.
+# Unanchored, a token matches anything containing it. Three did: `imagen` hit
+# `aux:ImageNumber`, a STANDARD XMP field, so signed camera captures failed the
+# gate; `anthropic` hit "philanthropic"; `sora` hit a credit line like "Sora
+# Tanaka". (`sora` is gone for good — a bare given name cannot be rescued by
+# any boundary rule. `openai` covers that vendor instead.)
 #
-# Anchoring is necessary but not sufficient — \bfirefly\b still matches a
-# caption about insects. That is why this tier is the weak one, reported as
-# ai:tool rather than ai:source, and why the allowlist exists.
-AI_GENERATOR_RE='\bdall[[:punct:]]?e\b|\bmidjourney\b|\bstable[[:space:]]?diffusion\b|\bfirefly\b|\bimagen\b|\bgpt-image\b|\banthropic\b|\bclaude\.ai\b|\bopenai\b|\bflux\.1\b|\bideogram\b'
+# \b-anchored, the token misses the case that matters most. A CBOR text string
+# is framed by a header byte 0x60+length, which for every length 1..23 lands on
+# a lowercase letter: "OpenAI" (6) is preceded by 0x66, the letter 'f', so the
+# bytes read `fOpenAI` and a left \b never matches. Anchoring alone therefore
+# traded a confirmed false-positive class for a confirmed false-negative one,
+# silently, because the fixtures in this suite wrote NUL separators instead of
+# real CBOR framing and so passed either way.
+#
+# What discriminates is the header byte's VALUE. A CBOR string of length L is
+# preceded by chr(0x60+L); an ordinary word is not, except by coincidence:
+#
+#   fOpenAI         'f' == chr(0x60+6),  len("OpenAI") == 6     → generator
+#   philanthropic   'l' != chr(0x60+9),  len("anthropic") == 9  → ordinary word
+#
+# So a match counts when its right side is a non-alphanumeric AND its left side
+# is either a non-alphanumeric or exactly that header byte. matches_generator
+# below implements it.
+#
+# Even then this tier stays the weak one — `firefly` still matches a caption
+# about insects — which is why it reports ai:tool rather than ai:source and why
+# the allowlist exists.
+AI_GENERATOR_TOKENS='dalle|dall-e|midjourney|stable diffusion|stablediffusion|firefly|imagen|gpt-image|anthropic|claude.ai|openai|flux.1|ideogram'
+
+# matches_generator <text> — exit 0 if a generative tool name appears as a whole
+# word or as a complete CBOR text string. Tokens are matched literally, so
+# punctuation inside them (dall-e, flux.1, claude.ai) needs no escaping.
+matches_generator() {
+  awk -v toks="$AI_GENERATOR_TOKENS" '
+    BEGIN { n = split(toks, T, "|"); found = 0 }
+    {
+      line = tolower($0)
+      for (i = 1; i <= n; i++) {
+        t = tolower(T[i]); L = length(t); off = 0
+        while ((q = index(substr(line, off + 1), t)) > 0) {
+          s = off + q; off = s
+          # Right side must not continue a longer word: this is what keeps
+          # aux:ImageNumber from reading as Imagen.
+          if (substr(line, s + L, 1) ~ /[a-z0-9]/) continue
+          if (s == 1) { found = 1; exit }
+          lc = substr(line, s - 1, 1)
+          if (lc !~ /[a-z0-9]/) { found = 1; exit }
+          if (L <= 23 && lc == sprintf("%c", 96 + L)) { found = 1; exit }
+        }
+      }
+    }
+    END { exit(found ? 0 : 1) }
+  ' <<<"$1"
+}
 
 # has_c2pa_manifest <file> — a JUMBF/C2PA manifest store is present.
 #
@@ -222,7 +264,13 @@ classify_image() { # <file>
       echo clean
       return 0
     fi
-    text="$(LC_ALL=C tr -cs '[:print:]' '\n' <"$file" 2>/dev/null || true)"
+    # The 0xC2 0xB7 bytes of a U+00B7 middle dot are deleted before the
+    # printable-run split, because they are not printable: without this
+    # "DALL·E" arrives as "DALL" and "E" on separate lines and no spelling of
+    # the token can match it. The result only ever feeds pattern matching, so
+    # merging a few neighbouring strings costs nothing.
+    text="$(LC_ALL=C tr -d '\302\267' <"$file" 2>/dev/null \
+      | LC_ALL=C tr -cs '[:print:]' '\n' 2>/dev/null || true)"
   fi
 
   # Herestrings, not `printf … | grep -q`. Under `set -o pipefail` a grep -q
@@ -245,7 +293,7 @@ classify_image() { # <file>
   # cannot be reliably told apart from a neighbouring pair. The manifest
   # precondition in has_c2pa_manifest is what keeps this from firing on ordinary
   # files, and the allowlist is the remedy when it fires anyway.
-  if LC_ALL=C grep -qiE "$AI_GENERATOR_RE" <<<"$text"; then
+  if matches_generator "$text"; then
     echo ai:tool
     return 0
   fi
@@ -325,7 +373,14 @@ check_text() {
     rel="${file#"${AI_PROV_ROOT}"/}"
 
     # Drafts are not published, so they are not this gate's business yet.
-    [ "$(fm_get "$file" draft)" = "true" ] && continue
+    # fm_get hands back the whole value including any trailing YAML comment, so
+    # `draft: true # work in progress` arrived as "true # work in progress" and
+    # compared unequal — gating a page Hugo never publishes. Compare the first
+    # whitespace-delimited word instead. Done here rather than in fm_get, which
+    # cannot strip a "#" that belongs inside a quoted string.
+    local draft_val
+    draft_val="$(fm_get "$file" draft)"
+    [ "${draft_val%%[[:space:]]*}" = "true" ] && continue
 
     TEXT_TOTAL=$((TEXT_TOTAL + 1))
 
@@ -341,9 +396,13 @@ check_text() {
         # "^aiAssisted:", so `aiAssisted: false`, `aiAssisted: []` and a bare
         # `aiAssisted:` with nothing under it all passed a watermarked post —
         # the three spellings someone reaches for to make a gate shut up.
-        # fm_list returns the non-empty items of the documented block list, so
-        # requiring one item means disclosure has to actually say something.
-        if [ -n "$(fm_list "$file" aiAssisted)" ]; then
+        # fm_list returns the non-empty items of the documented block list, but
+        # "non-empty" is not the same as "says something": `- null`, `- ~` and
+        # `- # draft` are all null YAML items that survive it as literal text.
+        # Require one item that is not a null spelling and not a bare comment.
+        if [ -n "$(fm_list "$file" aiAssisted \
+          | grep -vxE '[[:space:]]*(null|Null|NULL|~)[[:space:]]*' \
+          | grep -vE '^[[:space:]]*#' || true)" ]; then
           TEXT_DISCLOSED=$((TEXT_DISCLOSED + 1))
         else
           TEXT_BAD+=("$rel")

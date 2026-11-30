@@ -178,6 +178,52 @@ reset
 write_signed_image openai.png 'claim_generator' 'OpenAI Sora'
 assert_rc "OpenAI as a generator still fails" 1 "$(rc_of)"
 
+# Real CBOR framing, which the NUL-separated fixtures above never exercised.
+# A text string of length L is preceded by the header byte 0x60+L, a lowercase
+# letter for every L in 1..23 — so the bytes read `fOpenAI`, and a left word
+# boundary never matches. These are the cases that caught the gate letting a
+# generator-only manifest through as `signed`.
+write_cbor_image() { # <name> <string...>
+  local file="$TMP/static/uploads/$1"
+  shift
+  {
+    printf '\xff\xd8\xff\xe0JFIF'
+    printf 'jumb\x00jumdc2pa'
+    local s
+    for s in "$@"; do
+      # 0x60 + length: the CBOR text-string header for a short string.
+      printf '%b' "$(printf '\\x%02x' $((0x60 + ${#s})))"
+      printf '%s' "$s"
+    done
+    printf '\xff\xd9'
+  } >"$file"
+}
+
+reset
+write_cbor_image cbor-openai.jpeg 'claim_generator' 'OpenAI'
+assert_rc "a CBOR-framed OpenAI generator fails (fOpenAI)" 1 "$(rc_of)"
+
+reset
+write_cbor_image cbor-mj.jpeg 'claim_generator' 'Midjourney'
+assert_rc "a CBOR-framed Midjourney generator fails (jMidjourney)" 1 "$(rc_of)"
+
+# The header byte's VALUE is what discriminates: "anthropic" would need chr(0x69)
+# = 'i' in front of it, and philanthropic has 'l'. Same shape, opposite verdict.
+reset
+write_cbor_image cbor-phil.jpeg 'dc:description' 'Sponsored by a philanthropic foundation'
+assert_rc "philanthropic inside a CBOR string still passes" 0 "$(rc_of)"
+
+reset
+write_cbor_image cbor-exif.jpeg 'aux:ImageNumber' '12345'
+assert_rc "aux:ImageNumber inside a CBOR string still passes" 0 "$(rc_of)"
+
+# The UTF-8 middle dot is not printable, so the byte scan used to split
+# "DALL·E" across two lines and no spelling could match it.
+reset
+printf '\xff\xd8\xff\xe0JFIFjumb\x00jumdc2pa\x00claim_generator\x00DALL\xc2\xb7E 3\x00\xff\xd9' \
+  >"$TMP/static/uploads/dall-middledot.jpeg"
+assert_rc "DALL·E spelled with a middle dot fails" 1 "$(rc_of)"
+
 # A marked image larger than a pipe buffer. This is the shape that made the
 # old `printf | grep -q` pipeline a fail-open risk under pipefail.
 reset
@@ -240,6 +286,14 @@ write_signed_image other.png \
   'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia'
 printf '%s\n' '# just a comment' '' '^static/uploads/wanted\.png$' >"$TMP/allowlist.txt"
 assert_rc "comments and blanks in the allowlist do not match everything" 1 "$(rc_of)"
+
+# An editor that saves without a trailing newline used to lose the last
+# pattern outright, so the image it excepted failed the gate anyway.
+reset
+write_signed_image wanted.png \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia'
+printf '%s' '^static/uploads/wanted\.png$' >"$TMP/allowlist.txt"
+assert_rc "an allowlist with no trailing newline still reads its last line" 0 "$(rc_of)"
 
 # The committed allowlist is entirely comments, so a run that reads it must not
 # mistake "no patterns" for a failure. `[ -n "$line" ] && arr+=(…)` as the last
@@ -316,6 +370,14 @@ write_post post.md 'title: "A Post"
 draft: true'
 assert_rc "a draft is not gated" 0 "$(rc_with_detector "$TMP/detect-hit")"
 
+# fm_get returns the trailing comment along with the value, so this compared
+# unequal to "true" and gated a page Hugo never publishes.
+reset
+write_post post.md 'title: "A Post"
+draft: true # work in progress'
+assert_rc "a draft with a trailing YAML comment is not gated" 0 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
 reset
 write_post post.md 'title: "A Post"'
 assert_rc "a detector that errors fails the check" 1 \
@@ -349,6 +411,38 @@ aiAssisted:
 tags:
   - blog'
 assert_rc "a bare aiAssisted key with no items is not disclosure" 1 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
+# Null YAML items survive fm_list as literal text, so "non-empty" was not the
+# same as "says something".
+reset
+write_post post.md 'title: "A Post"
+aiAssisted:
+  - null'
+assert_rc "an aiAssisted list of only null is not disclosure" 1 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
+reset
+write_post post.md 'title: "A Post"
+aiAssisted:
+  - ~'
+assert_rc "an aiAssisted list of only ~ is not disclosure" 1 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
+reset
+write_post post.md 'title: "A Post"
+aiAssisted:
+  - # draft'
+assert_rc "an aiAssisted item that is only a comment is not disclosure" 1 \
+  "$(rc_with_detector "$TMP/detect-hit")"
+
+# The frontmatter example in CLAUDE.md annotates every key inline. A post
+# copied from it must still parse as a disclosure.
+reset
+write_post post.md 'title: "A Post"
+aiAssisted:                   # optional; disclose AI involvement
+  - draft'
+assert_rc "a trailing comment on the aiAssisted key does not break disclosure" 0 \
   "$(rc_with_detector "$TMP/detect-hit")"
 
 # Section index files carry published prose, so the detector has to see them.
