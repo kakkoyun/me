@@ -1,21 +1,16 @@
 {{- /* TL;DR box.
        Rendered by layouts/_default/single.html after the series nav and
        before the ToC, for pages whose front matter carries `tldr`: a list
-       of 1-5 short sentences, inline markdown allowed. Absent, empty, or
-       only blank items means no box. A bare string is treated as a
-       one-item list so a hand-edited post doesn't fail the build.
+       of 1-5 short sentences, inline markdown allowed. What counts as an
+       item (absent, falsy, blank, a bare string) is decided by
+       functions/tldr-items.html, shared with the markdown alternate, so a
+       malformed value never aborts the build.
 
        The label is a <p>, not a heading, so the box stays out of the ToC
        and the document outline; the <aside> takes its name from it.
        The same items are emitted at the top of the markdown alternate by
        layouts/_default/single.md. Styles: assets/css/extended/readability.css. */ -}}
-{{- $raw := .Params.tldr }}
-{{- if and $raw (not (reflect.IsSlice $raw)) }}{{ $raw = slice $raw }}{{ end }}
-{{- $items := slice }}
-{{- range $raw }}
-{{- with trim (string .) " \t\r\n" }}{{ $items = $items | append . }}{{ end }}
-{{- end }}
-{{- with $items }}
+{{- with partial "functions/tldr-items.html" . }}
 {{- if gt (len .) 5 }}
 {{- warnf "%s: tldr has %d items; keep it to 5 or fewer" $.RelPermalink (len .) }}
 {{- end }}
