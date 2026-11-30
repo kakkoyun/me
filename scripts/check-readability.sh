@@ -18,11 +18,15 @@
 #
 # What counts as prose: paragraphs, list items and blockquote/admonition text,
 # including words inside inline sidenote and tooltip shortcodes. Frontmatter,
-# fenced and indented code, HTML comments, raw HTML blocks, tables, image-only
-# lines, shortcode-only lines and link reference definitions are skipped. Lists
-# never count as paragraph walls (they are a chunking device) but their words
-# count toward section length. Section breaks are `#` to `####` headings and a
-# thematic break (`---`) outside blockquotes.
+# fenced code, indented code (four columns past the enclosing list item or
+# blockquote, not continuing a paragraph), `highlight` shortcode bodies, HTML
+# comments, raw HTML blocks (CommonMark's block starts; a paragraph that opens
+# with an inline tag such as <abbr> is prose), tables (a header and delimiter
+# row, outer pipes optional), image-only lines, shortcode-only lines and link
+# reference definitions are skipped. Lists never count as paragraph walls (they
+# are a chunking device) but their words count toward section length. Section
+# breaks are `#` to `####` headings and a thematic break (`---`, `- - -`,
+# `***`) outside blockquotes.
 #
 # Suppression: a line `<!-- readability-ignore RD001 RD005 -->` applies to the
 # next block. Before a heading it covers that heading's section (RD002); before
@@ -400,7 +404,74 @@ function heading_level(c,   t, n) {
   return n
 }
 
-function classify(c) {
+# Columns of leading whitespace, a tab advancing to the next multiple of 4.
+function indent_width(s,   i, n, w, ch) {
+  w = 0
+  n = length(s)
+  for (i = 1; i <= n; i++) {
+    ch = substr(s, i, 1)
+    if (ch == " ") w++
+    else if (ch == "\t") w += 4 - w % 4
+    else break
+  }
+  return w
+}
+
+# Column where the content of a list item starts: past the marker and the spaces
+# after it, or one past the marker when it is followed by nothing or by 5+
+# spaces (then the content is itself indented code).
+function item_col(c,   t, m, sp) {
+  t = c
+  sub(/^[ \t]*/, "", t)
+  match(t, /^([-*+]|[0-9]+[.)])/)
+  m = RLENGTH
+  t = substr(t, m + 1)
+  sp = indent_width(t)
+  if (sp == 0 || sp > 4 || t ~ /^[ \t]*$/) sp = 1
+  return indent_width(c) + m + sp
+}
+
+# The content column of the innermost open list item a line indented ind
+# belongs to, or 0 outside a list. pop closes the deeper items it leaves.
+function list_base(ind, pop,   k) {
+  if (!inlist || ld == 0) return 0
+  k = ld
+  while (k > 1 && ind < ls[k]) k--
+  if (pop) ld = k
+  return ls[k]
+}
+
+# CommonMark HTML block starts. "html1" is <pre>, <script>, <style> or
+# <textarea>, which runs to its end tag. "html" is a declaration, processing
+# instruction or block-level tag (<div>, <details>, <figure>...), which runs
+# to a blank line and can interrupt a paragraph. "html7" is any other complete
+# tag alone on its line, which runs to a blank line but cannot interrupt a
+# paragraph. A line that opens with an inline tag and goes on with text
+# (<abbr>ADHD</abbr> is...) is none of them: it is prose.
+function html_kind(c,   t) {
+  t = tolower(c)
+  if (t ~ /^[ \t]*<(pre|script|style|textarea)([ \t>]|$)/) return "html1"
+  if (t ~ /^[ \t]*<[!?]/) return "html"
+  if (t ~ /^[ \t]*<\/?(address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)([ \t>]|\/>|$)/) return "html"
+  if (t ~ /^[ \t]*<[a-z][a-z0-9-]*([ \t][^<>]*)?\/?>[ \t]*$/ || t ~ /^[ \t]*<\/[a-z][a-z0-9-]*[ \t]*>[ \t]*$/) return "html7"
+  return ""
+}
+
+# A GFM table delimiter row (--- | :---:), with or without outer pipes.
+function is_delim(s) {
+  return s ~ /\|/ && s ~ /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
+}
+
+# Number of cells in a table row: unescaped pipes, outer ones not counted.
+function cells(s,   t) {
+  t = trim(s)
+  gsub(/\\\|/, "", t)
+  sub(/^\|/, "", t)
+  sub(/\|$/, "", t)
+  return gsub(/\|/, "", t) + 1
+}
+
+function classify(c,   h) {
   if (c ~ /^[ \t]*$/) return "blank"
   if (c ~ /^[ \t]*(```|~~~)/) return "fence"
   if (c ~ /^[ \t]*<!--/) return "comment"
@@ -408,9 +479,11 @@ function classify(c) {
   if (c ~ /^ ? ? ?-[ \t]*-[ \t]*-[ \t-]*$/ || c ~ /^ ? ? ?\*[ \t]*\*[ \t]*\*[ \t*]*$/ || c ~ /^ ? ? ?_[ \t]*_[ \t]*_[ \t_]*$/) return "hr"
   if (c ~ /^[ \t]*=+[ \t]*$/) return "setext"
   if (c ~ /^[ \t]*\|/) return "table"
+  if (c ~ /^[ \t]*\{\{[<%][ \t]*highlight([ \t][^}]*)?[>%]\}\}/) return "highlight"
   if (c ~ /^[ \t]*\{\{[<%][^}]*[>%]\}\}[ \t]*$/) return "shortcode"
   if (c ~ /^[ \t]*<[A-Za-z][A-Za-z0-9.+-]*:/) return "text"
-  if (c ~ /^[ \t]*<[A-Za-z!?]/ || c ~ /^[ \t]*<\//) return "html"
+  h = html_kind(c)
+  if (h != "") return h
   if (is_image_only(c)) return "image"
   if (c ~ /^[ \t]*\[\^[^]]+\]:/) return "footnote"
   if (c ~ /^[ \t]*\[[^]^][^]]*\]:/) return "refdef"
@@ -450,10 +523,18 @@ function start_block(type, qq) {
   bq = qq
   bline = FNR
   btext = ""
+  bn = 0
   bign = consume_marker(0)
 }
 
-function append(t) { btext = btext " " t }
+# bprev and blast keep the block before its last line and that line, so a
+# table header found at the end of a paragraph can be taken back out of it.
+function append(t) {
+  bprev = btext
+  blast = t
+  btext = btext " " t
+  bn++
+}
 
 function end_block(   w, txt, nb, nm) {
   if (btype == "") return
@@ -509,8 +590,8 @@ BEGIN {
   SW = section_warn + 0; SE = section_error + 0
   TW = tldr_words + 0; CW = toc_words + 0; CH = toc_headings + 0
   EW = emphasis_words + 0; MP = marks_per_para + 0; ED = emphasis_density + 0
-  infm = 0; infence = 0; incomment = 0; inhtml = 0; inicode = 0
-  btype = ""; inlist = 0; lastq = 0
+  infm = 0; infence = 0; incomment = 0; inhtml = 0; inicode = 0; inhl = 0; intable = 0
+  btype = ""; inlist = 0; ld = 0; lastq = 0; prevtab = 0
   pending = ""; seen_first = 0; doc_ign = ""
   sec_line = 0; sec_words = 0; sec_ign = ""
   words = 0; maxpara = 0; maxsec = 0; headings = 0; spans = 0; nf = 0
@@ -525,6 +606,8 @@ BEGIN {
     if (raw ~ /^---[ \t]*$/) infm = 0
     next
   }
+  wastab = prevtab
+  prevtab = 0
 
   q = 0
   c = raw
@@ -541,17 +624,30 @@ BEGIN {
       next
     }
   }
+  if (inhl) {
+    if (raw ~ /\{\{[<%][ \t]*\/[ \t]*highlight[ \t]*[>%]\}\}/) inhl = 0
+    next
+  }
   if (incomment) {
     if (index(raw, "-->") > 0) incomment = 0
     next
   }
   if (inhtml) {
+    if (hend) {
+      if (tolower(raw) ~ /<\/(pre|script|style|textarea)>/) inhtml = 0
+      next
+    }
     if (raw !~ /^[ \t]*$/) next
     inhtml = 0
   }
   if (inicode) {
-    if (raw ~ /^[ \t]*$/ || raw ~ /^(    |\t)/) next
+    if (q == icq && (c ~ /^[ \t]*$/ || indent_width(c) >= icol)) next
     inicode = 0
+  }
+  # A table runs to a blank line or to a block that can interrupt a paragraph.
+  if (intable) {
+    if (q == tq && c !~ /^[ \t]*$/ && classify(c) !~ /^(heading|fence|hr|comment|html|html1)$/) next
+    intable = 0
   }
 
   if (q != lastq) inlist = 0
@@ -569,7 +665,43 @@ BEGIN {
     next
   }
 
+  # Indentation counts from the container: the content column of the list
+  # item the line sits in, else the blockquote (c has its > stripped) or the
+  # page. Four or more columns past it can start no block: the line is
+  # indented code, or text continuing the block above.
+  ind = 0
+  base = 0
+  if (c !~ /^[ \t]*$/) {
+    ind = indent_width(c)
+    base = list_base(ind, (btype == ""))
+  }
+  rel = ind - base
+
+  # GFM table: a delimiter row under a header row with as many cells. The
+  # header is the last line of the paragraph above (taken back out of it) or
+  # a pipe-led line just skipped. Rows run to the end of the paragraph, so
+  # pipe-less rows (a | b) are skipped too.
+  if (rel < 4 && is_delim(c)) {
+    if (btype == "para" && q == bq && blast ~ /\|/ && cells(blast) == cells(c)) {
+      if (bn > 1) {
+        btext = bprev
+        end_block()
+      } else {
+        btype = ""
+      }
+      intable = 1
+      tq = q
+      next
+    }
+    if (wastab && cells(tabhdr) == cells(c)) {
+      intable = 1
+      tq = q
+      next
+    }
+  }
+
   kind = classify(c)
+  if (rel >= 4 && kind != "blank") kind = "text"
 
   if (btype != "" && q != bq) {
     if (!q && bq && btype == "para" && kind == "text") {
@@ -584,9 +716,27 @@ BEGIN {
     next
   }
 
+  # Indented code, checked before anything it might contain: four columns
+  # past the container, where no paragraph is open to continue.
+  if (btype == "" && rel >= 4) {
+    consume_marker(0)
+    inicode = 1
+    icq = q
+    icol = base + 4
+    next
+  }
+
   # Anything else that starts in column 0 ends a list; only indented lines
   # (and new items) keep it going across blank lines.
   if (kind != "list" && kind != "text" && kind != "footnote" && c !~ /^[ \t]/) inlist = 0
+
+  # The highlight shortcode is a code block: skip through its closing tag.
+  if (kind == "highlight") {
+    end_block()
+    consume_marker(0)
+    if (c !~ /\{\{[<%][ \t]*\/[ \t]*highlight[ \t]*[>%]\}\}/) inhl = 1
+    next
+  }
 
   if (kind == "fence") {
     end_block()
@@ -628,10 +778,11 @@ BEGIN {
     next
   }
 
-  # A setext underline (=== or ---) straight under paragraph text makes that
-  # text a heading, so it is dropped rather than counted as prose. --- with a
-  # blank line above it is a thematic break, handled below.
-  if ((kind == "setext" || (kind == "hr" && c ~ /^ ? ? ?-/)) && btype == "para" && !q && !bq) {
+  # A setext underline, an unbroken run of = or of -, straight under
+  # paragraph text makes that text a heading, so it is dropped rather than
+  # counted as prose. A spaced - - - is a thematic break even there, and so
+  # is --- with a blank line above it; both are handled below.
+  if (btype == "para" && !q && !bq && c ~ /^ ? ? ?(=+|-+)[ \t]*$/) {
     t = bign " " consume_marker(1)
     hl = bline
     btype = ""
@@ -650,22 +801,24 @@ BEGIN {
     next
   }
 
-  # Raw HTML and reference definitions cannot interrupt a paragraph; inside
-  # one they are inline text (tags are dropped when counting).
-  if ((kind == "html" || kind == "refdef") && btype == "para") kind = "text"
+  # A reference definition or a lone inline tag cannot interrupt a paragraph;
+  # inside one it is text (tags are dropped when counting). Block-level HTML
+  # can, so it ends the paragraph like any other block.
+  if (kind == "refdef" && btype == "para") kind = "text"
+  if (kind == "html7" && btype != "") kind = "text"
 
-  if (kind == "table" || kind == "shortcode" || kind == "image" || kind == "refdef" || kind == "html") {
+  if (kind == "table" || kind == "shortcode" || kind == "image" || kind == "refdef" || kind ~ /^html/) {
     end_block()
     consume_marker(0)
-    if (kind == "html") inhtml = 1
-    next
-  }
-
-  # Indented code: only outside a list and only where a paragraph cannot
-  # continue (an indented line inside a paragraph is a continuation).
-  if (btype == "" && !inlist && !q && raw ~ /^(    |\t)/ && kind != "list") {
-    consume_marker(0)
-    inicode = 1
+    if (kind ~ /^html/) {
+      inhtml = 1
+      hend = (kind == "html1")
+      if (hend && tolower(c) ~ /<\/(pre|script|style|textarea)>/) inhtml = 0
+    }
+    if (kind == "table") {
+      prevtab = 1
+      tabhdr = c
+    }
     next
   }
 
@@ -676,11 +829,16 @@ BEGIN {
     else kind = "text"
   }
 
+  # Open list items, innermost last, by content column: a new item closes
+  # every item it is not indented into.
   if (kind == "list") {
     if (btype != "list") {
       end_block()
       start_block("list", q)
     }
+    if (!inlist) ld = 0
+    while (ld > 0 && ind < ls[ld]) ld--
+    ls[++ld] = item_col(c)
     inlist = 1
     t = c
     sub(/^[ \t]*([-*+]|[0-9]+[.)])[ \t]*/, "", t)
@@ -689,10 +847,13 @@ BEGIN {
     next
   }
 
+  # A footnote body continues four columns in, like a list item.
   if (kind == "footnote") {
     end_block()
     start_block("list", q)
     inlist = 1
+    ld = 1
+    ls[1] = ind + 4
     t = c
     sub(/^[ \t]*\[\^[^]]+\]:[ \t]*/, "", t)
     append(t)
