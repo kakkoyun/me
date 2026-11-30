@@ -39,6 +39,8 @@
 # Usage:
 #   bash scripts/check-readability.sh [file...]   default: content/posts/*.md minus _index.md
 #   bash scripts/check-readability.sh --print-config
+# A relative file argument is relative to READABILITY_ROOT, not to the current
+# directory; an absolute one is used as given.
 #
 # Tunables (env), defaults calibrated on the published corpus:
 #   READABILITY_PARA_WARN=90          READABILITY_PARA_ERROR=150
@@ -186,6 +188,16 @@ if [ ${#FILES[@]} -eq 0 ]; then
     exit 2
   fi
 fi
+
+# A relative file argument names a file under READABILITY_ROOT, never under
+# the current directory, so the result does not depend on where the check is
+# run from. With READABILITY_ROOT unset that is this repository.
+for i in "${!FILES[@]}"; do
+  case "${FILES[$i]}" in
+    /*) ;;
+    *) FILES[i]="$READABILITY_ROOT/${FILES[$i]}" ;;
+  esac
+done
 
 for f in "${FILES[@]}"; do
   if [ ! -f "$f" ]; then

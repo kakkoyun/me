@@ -597,6 +597,56 @@ EOF
   expect_out "env: ...leaving a warning" "warning RD001 paragraph is 200 words"
 }
 
+# --- path resolution ---------------------------------------------------------
+# A relative file argument resolves against READABILITY_ROOT, which defaults to
+# the checker's own repository, never against the current directory.
+path_suite() {
+  echo "── check-readability (relative paths) ──────────────────"
+  CUR_AWK="awk"
+  local here="$PWD"
+
+  reset
+  post rel.md <<EOF
+$FM
+
+$(words 200)
+EOF
+  mkdir -p "$TMP/elsewhere/content/posts"
+  printf '%s\n\n%s\n' "$FM" "$(words 20)" >"$TMP/elsewhere/content/posts/rel.md"
+  cd "$TMP/elsewhere"
+  check content/posts/rel.md
+  cd "$here"
+  expect_rc "path: a relative path resolves against READABILITY_ROOT, not the CWD" 1
+  expect_out "path: ...and is reported repo-relative" "content/posts/rel.md:7: error RD001"
+
+  cd "$TMP/elsewhere"
+  check "$TMP/elsewhere/content/posts/rel.md"
+  cd "$here"
+  expect_rc "path: an absolute path is used as given" 0
+
+  cd "$TMP"
+  check content/posts/nope.md
+  cd "$here"
+  expect_rc "path: a relative path missing under READABILITY_ROOT is a usage error" 2
+  expect_out "path: ...naming the resolved path" "/repo/content/posts/nope.md"
+
+  # Unset: the checker's own repository. A copy of the checker in a temp tree
+  # makes that tree the default root.
+  rm -rf "$TMP/own"
+  mkdir -p "$TMP/own/scripts/lib" "$TMP/own/content/posts"
+  cp "$SCRIPT" "$TMP/own/scripts/"
+  cp "$SCRIPT_DIR/lib/frontmatter.sh" "$TMP/own/scripts/lib/"
+  printf '%s\n\n%s\n' "$FM" "$(words 200)" >"$TMP/own/content/posts/rel.md"
+  cd "$TMP/elsewhere"
+  set +e
+  env -u READABILITY_ROOT GITHUB_ACTIONS= GITHUB_STEP_SUMMARY= bash "$TMP/own/scripts/check-readability.sh" content/posts/rel.md >"$TMP/out" 2>&1
+  RC=$?
+  set -e
+  cd "$here"
+  expect_rc "path: with READABILITY_ROOT unset, the checker's repository is the root" 1
+  expect_out "path: ...so the CWD's same-named file is not the one checked" "content/posts/rel.md:7: error RD001"
+}
+
 # --- awk-independent cases ---------------------------------------------------
 config_suite() {
   echo "── check-readability (config and doc) ──────────────────"
@@ -655,6 +705,7 @@ for candidate in awk mawk gawk original-awk nawk "busybox awk"; do
 done
 
 config_suite
+path_suite
 for CUR_AWK in "${AWKS[@]}"; do
   suite
 done
