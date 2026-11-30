@@ -112,6 +112,38 @@ write_signed_image credit.jpeg \
   'photographer: Claude Dubois'
 assert_rc "a photo credited to a person named Claude passes" 0 "$(rc_of)"
 
+# The vocabulary has several values that are machine-adjacent but carry no
+# claim of generative authorship. Each of these is a separate term with its own
+# definition, not a near-miss of a pattern — see the comment block in the
+# checker for what each one means.
+reset
+write_signed_image edited.jpeg \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/humanEdits'
+assert_rc "humanEdits is a human with non-generative tools" 0 "$(rc_of)"
+
+reset
+write_signed_image chart.png \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/dataDrivenMedia'
+assert_rc "dataDrivenMedia is a chart, not generation" 0 "$(rc_of)"
+
+reset
+write_signed_image drawn.png \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/digitalCreation'
+assert_rc "digitalCreation is a human using non-generative tools" 0 "$(rc_of)"
+
+reset
+write_signed_image shot.jpeg \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/compositeCapture'
+assert_rc "compositeCapture is all real-life elements" 0 "$(rc_of)"
+
+# "Mix or composite of several elements, any of which may or may not be
+# generative AI" — the value cannot distinguish the two, so it must not fail a
+# build. Note it shares a prefix with compositeSynthetic, which must fail.
+reset
+write_signed_image maybe.png \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/composite'
+assert_rc "bare composite is ambiguous and does not fail" 0 "$(rc_of)"
+
 reset
 write_plain_image midjourney-talk-slide.png
 assert_rc "an unsigned file whose NAME says midjourney passes" 0 "$(rc_of)"
@@ -136,6 +168,14 @@ reset
 write_signed_image algo.png \
   'http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia'
 assert_rc "algorithmicMedia fails" 1 "$(rc_of)"
+
+# The regression this suite was missing. compositeSynthetic is the one
+# generative value that does not end in "algorithmicMedia", so the original
+# suffix-only pattern let a GenAI-composited image through.
+reset
+write_signed_image composited.png \
+  'http://cv.iptc.org/newscodes/digitalsourcetype/compositeSynthetic'
+assert_rc "compositeSynthetic fails (does not end in algorithmicMedia)" 1 "$(rc_of)"
 
 reset
 write_signed_image tool.png 'claim_generator' 'Midjourney v7'

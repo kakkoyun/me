@@ -328,21 +328,36 @@ the prose defenses above, this one **is** blocking: it runs in `make test` (so i
   That is cryptographic, offline and key-free, so the check byte-scans image
   sources for it (CBOR stores text verbatim inside JUMBF, so no parser is
   needed; `c2patool` is preferred when on `PATH` but deliberately not pinned in
-  `mise.toml`). `algorithmicallyEnhanced` does **not** count — that is denoise on
-  a real capture. The escape hatch is
+  `mise.toml`). The escape hatch is
   `scripts/ai-provenance-allowlist.txt`, for a generated image that is the
   *subject* of a post rather than decoration.
+- **Four `digitalSourceType` values count, and they do not share a suffix** —
+  `trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`,
+  `compositeSynthetic` and `algorithmicMedia`. Do not infer the set from a
+  naming pattern; read the live vocabulary with
+  `curl 'https://cv.iptc.org/newscodes/digitalsourcetype/?format=json'`. The
+  check shipped matching only the `algorithmicMedia` suffix and let
+  `compositeSynthetic` (a GenAI composite) through. `algorithmicallyEnhanced`
+  (denoise on a real capture) and bare `composite` ("may or may not be
+  generative AI") are excluded on purpose.
 - **It scans sources, not `public/`.** Hugo's image processing strips metadata,
   so a manifest in `static/uploads/` leaves no trace in the build. A check
   pointed at the build output would pass everything.
 - **Text watermarks are a dormant seam, not a detector.** Claude watermarks its
   text, but detection is key-gated: Anthropic's API is private-preview and
   scoped to EU-mandated regulators and compliance-obligated enterprises, and
-  SynthID only reads Google's own output. Nothing at any price reads Claude's
-  text watermark from CI. So the check delegates to `WATERMARK_DETECT_CMD`
+  SynthID only reads Google's own output (its public portal has no API and does
+  not cover Claude). Nothing at any price reads Claude's text watermark from CI.
+  So the check delegates to `WATERMARK_DETECT_CMD`
   (called as `CMD <file>`; exit 0 clean, 10 watermarked, anything else a failure)
   and skips cleanly when unset. **Do not hardcode a guessed endpoint** — no
-  vendor has published a shape to code against.
+  vendor has published a shape to code against, and Anthropic's own API
+  documentation path 404s. Re-checked 2026-11-30; `docs/ai-provenance.md` says
+  what to re-verify and when that claim expires.
+- **Anthropic's free [Claude Content Checker](https://claude.com/check-content)**
+  reads C2PA Content Credentials on a single **file** — handy for settling an
+  argument about one image, and confirmation that the image half of this gate
+  targets a real signal. It is not a text-watermark checker.
 - **Disclosure, not abstinence.** A watermark hit on a post declaring
   `aiAssisted` passes. Claude legitimately drafts here (`blogmentation`,
   `the-unwind`, `/capture`), so a gate that fired on the intended workflow would
