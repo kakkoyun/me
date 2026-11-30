@@ -71,6 +71,29 @@
     background: Mark;
     color: MarkText;
   }
+
+  /* forced-color-adjust: none is inherited, so anything inside a mark keeps
+     its author colours. An inline-code chip would keep its --code-bg (dark
+     in the dark theme) under black MarkText; clear it so the system Mark
+     colour shows through. `.tldr mark code` out-specifies the `.tldr code`
+     chip rule in section 7, which `.tldr mark *` alone ties and loses to. */
+  .post-content.md-content mark *,
+  .tldr mark *,
+  .tldr mark code {
+    background: transparent;
+    color: inherit;
+  }
+}
+
+/* A highlight inside a link ([==x==](url)): the mark's ink replaces the link
+   colour, and the link's own underline is drawn in --accent-soft, 1.19:1
+   (light) and 1.36:1 (dark) on the mark wash. The mark draws its own
+   underline in its ink, at the inherited link offset, so the link still
+   reads as one. */
+.post-content.md-content a mark,
+.tldr a mark {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
 }
 
 /* ---- 2. Bold ------------------------------------------------------------ */
@@ -263,6 +286,30 @@
     to {
       transform: scaleX(1);
     }
+  }
+}
+
+/* Track the article, not the page. The root scroller above also counts the
+   newsletter form, the tags, the comments and the footer, so the bar is not
+   full when the reader finishes the article, and it slides back when
+   lazy-loaded comments grow the page. A view timeline on the article body
+   fixes both: `contain` runs from the article's top reaching the top of the
+   viewport (0%) to its bottom reaching the bottom of the viewport (100%).
+   timeline-scope hoists the name to .post-single so the progress element,
+   a sibling of the body, can use it. Browsers without timeline-scope keep
+   the root scroller version above. */
+@supports (animation-timeline: view()) and (timeline-scope: none) {
+  .post-single {
+    timeline-scope: --article;
+  }
+
+  .post-content.md-content {
+    view-timeline: --article block;
+  }
+
+  .reading-progress {
+    animation-timeline: --article;
+    animation-range: contain 0% contain 100%;
   }
 }
 

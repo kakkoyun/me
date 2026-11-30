@@ -155,7 +155,7 @@ Every page generates a markdown alternate (`index.md` appended to any URL) via `
 ---
 title: "Post Title"
 description: "One-sentence description."
-tldr:                         # optional; 1-5 short sentences for the TL;DR box, inline markdown ok
+tldr:                         # optional; 1-5 items, one short sentence each; inline markdown ok
   - "**Key point** in one sentence."
 date: 2026-02-13T00:00:00Z
 publishDate: 2026-02-13T00:00:00Z
@@ -190,7 +190,7 @@ substack: false               # optional; exclude from the Substack syndication 
 - `promotedAt` is the promotion ledger, appended by `scripts/record-promotion.sh` after each successful run and read back by `find-promotable-posts.sh` to avoid re-promoting. Do not edit it by hand; deleting an entry re-promotes the post on the next cron, which is occasionally what you want
 - `date` may be earlier than `publishDate` — writing over months and publishing later is the normal shape. Nothing in the publishing or promotion pipeline reads `date`, so there is no need to bump it before merging. It does still drive list/archive **ordering** and, on a post where the two differ, the single-post page shows both ("Written … · Published …", see `layouts/partials/post_meta_single.html`)
 - Set `substack: false` to publish a post but exclude it from the Substack syndication feed (`/substack.xml`, see [docs/substack-syndication.md](docs/substack-syndication.md))
-- `tldr` is an optional list of 1-5 short sentences, inline markdown allowed. `layouts/partials/tldr.html` renders it as a TL;DR box between the series nav and the ToC, and `single.md` puts it at the top of the `index.md` alternate; absent or empty renders nothing. Quote an item that starts with `*`, `[` or a backtick, since YAML reads those as syntax
+- `tldr` is an optional list of 1-5 items, each one short sentence (the limit counts items, not sentences), inline markdown allowed. `layouts/partials/tldr.html` renders it as a TL;DR box between the series nav and the ToC, and `single.md` puts it at the top of the `index.md` alternate; absent or empty renders nothing. Quote an item that starts with `*`, `[` or a backtick, since YAML reads those as syntax
 - Any new frontmatter key must also be declared in `static/admin/config.yml` (as `widget: hidden` at minimum). Sveltia CMS only serializes fields it knows about, so an undeclared key is dropped the next time that post is saved through the editor. `scripts/check-cms-fields.sh` fails `make test` if you forget (see [docs/sveltia-cms.md](docs/sveltia-cms.md))
 
 ### Content Types

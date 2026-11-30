@@ -68,7 +68,7 @@ collections:
         widget: list
         required: false
         max: 5
-        hint: 'Optional. 1-5 short sentences, shown in a box above the post. Inline markdown works: `**bold**`, `==highlight==`, `[link](/posts/x/)`. Leave empty for no box.'
+        hint: 'Optional. 1-5 items, one short sentence each, shown in a box above the post. Inline markdown works: `**bold**`, `==highlight==`, `[link](/posts/x/)`. Leave empty for no box.'
 
       - label: Date
         name: date
