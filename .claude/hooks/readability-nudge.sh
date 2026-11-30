@@ -21,8 +21,8 @@
 # so an edit inside a git worktree is grandfathered by the worktree's list.
 #
 # A hook must never break a session. Every other path (another file, no JSON
-# parser, unparsable input, a missing or crashing checker) ends in a silent
-# exit 0. That is why this script deliberately does not use `set -euo
+# parser, unparsable input, a missing or crashing checker, a checker that
+# fails without printing an RDxxx error) ends in a silent exit 0. That is why this script deliberately does not use `set -euo
 # pipefail`: an unexpected failure must fall through to the silent exit, not
 # abort with a status Claude Code would report.
 #
@@ -122,6 +122,14 @@ rc=$?
 
 findings="$(printf '%s\n' "$out" | grep -E ': (error|warning) RD[0-9]{3} ')"
 rel="${file_path#"$root"/}"
+
+# Exit 1 alone does not prove a readability error: the checker also exits 1
+# when it fails before checking anything (bash's `source` under set -e, for
+# a missing scripts/lib/frontmatter.sh). Only an error-level RDxxx line is
+# worth interrupting the agent for; anything else is the silent exit.
+if [ "$rc" -eq 1 ] && ! printf '%s\n' "$findings" | grep -qE ': error RD[0-9]{3} '; then
+  exit 0
+fi
 
 case "$rc" in
   1)

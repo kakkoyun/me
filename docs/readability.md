@@ -68,10 +68,15 @@ suggests splitting sentences over 40 words; it never fails a build.
 `_index.md`. Talks, notes and standalone pages are out of scope. Prose means
 paragraphs, list items and blockquote text, including the words inside inline
 `sidenote` and `tooltip` shortcodes, because a reader reads them. Frontmatter,
-fenced and indented code, HTML comments, raw HTML, tables, image-only lines,
-lines that are only a shortcode, and link reference definitions are skipped.
-Each finding is reported at the first line of the block it is about, or at
-line 1 for a whole-post rule:
+code (fenced, indented, or inside a `highlight` shortcode), HTML comments, raw
+HTML blocks, tables (with or without outer pipes), image-only lines, lines
+that are only a shortcode, and link reference definitions are skipped. Blocks
+are found the way CommonMark finds them: a paragraph that merely opens with an
+inline tag such as `<abbr>` is prose, and indentation counts from the
+enclosing list item or blockquote. For `RD003`, a `tldr` counts when it
+renders at least one item: blank, null and non-string items do not count, and
+a single string counts as one. Each finding is reported at the first line of
+the block it is about, or at line 1 for a whole-post rule:
 
 ```text
 content/posts/example.md:42: error RD001 paragraph is 180 words; the limit is 150 (split it ...)
@@ -110,6 +115,10 @@ $ bash scripts/check-readability.sh content/posts/x.md    # one post
 $ READABILITY_TRACE=1 bash scripts/check-readability.sh content/posts/x.md   # every block's word count
 ```
 
+A relative path is read from `READABILITY_ROOT`, which defaults to the
+repository root, never from the current directory; an absolute path is used
+as given.
+
 **CI.** `.github/workflows/readability.yml` runs the full scan on pull
 requests and pushes to `master` that touch posts or the gate itself. It is
 blocking, unlike the Vale and Claude prose reviews: those judge style, where
@@ -122,7 +131,8 @@ post gets a row in the run summary's metrics table.
 Code `Edit`, `Write` or `MultiEdit` on a post. Errors are sent back to the
 agent to fix before it moves on; warnings are added as context; a clean post
 produces no output. The hook never fails a session: if anything it needs is
-missing, it stays silent.
+missing, or the checker fails without reporting an `RDxxx` error, it stays
+silent.
 
 ## A note on evidence
 
