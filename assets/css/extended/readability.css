@@ -81,11 +81,28 @@
   color: var(--strong-ink);
 }
 
-/* Bold inside a link or a heading keeps that element's colour. */
+/* Bold keeps the colour of the surface it sits on wherever the rust ink
+   would be wrong: inside a link or a heading (their own colour), inside a
+   highlight (the mark ink; in forced colours that is MarkText, and
+   forced-color-adjust: none on the mark is inherited, so the rust would
+   otherwise survive on the system Mark colour), and inside a tooltip bubble,
+   whose dark surface (sidenotes-tooltips.css) puts rust at 1.84:1. */
 .post-content.md-content a strong,
 .post-content.md-content :is(h1, h2, h3, h4, h5, h6) strong,
-.tldr a strong {
+.post-content.md-content mark strong,
+.post-content.md-content .tooltip-bubble strong,
+.tldr a strong,
+.tldr mark strong {
   color: inherit;
+}
+
+/* A link inside a highlight takes the mark ink too: the accent link colour
+   is only 3.76:1 (light) and 4.10:1 (dark) on the mark wash. The underline,
+   in the same ink, is what still marks it as a link. */
+.post-content.md-content mark a,
+.tldr mark a {
+  color: inherit;
+  text-decoration-color: currentColor;
 }
 
 /* ---- 3. Blockquotes ----------------------------------------------------- */
