@@ -178,6 +178,27 @@ RC=$?
 set -e
 expect "a crashing checker: silent" 0 empty empty
 
+# Exit 1 is not proof of a readability error. The real checker exits 1 when a
+# dependency is missing (bash's `source` fails under set -e) and prints no
+# RDxxx line; the hook must stay silent rather than claim the post has errors.
+mkdir -p "$TMP/nolib/.claude/hooks" "$TMP/nolib/scripts"
+cp "$HOOK" "$TMP/nolib/.claude/hooks/readability-nudge.sh"
+cp "${SCRIPT_DIR}/check-readability.sh" "$TMP/nolib/scripts/check-readability.sh"
+set +e
+payload "$POSTS/bad.md" | bash "$TMP/nolib/.claude/hooks/readability-nudge.sh" >"$TMP/stdout" 2>"$TMP/stderr"
+RC=$?
+set -e
+expect "a checker missing scripts/lib/frontmatter.sh: silent" 0 empty empty
+
+mkdir -p "$TMP/exit1/.claude/hooks" "$TMP/exit1/scripts"
+cp "$HOOK" "$TMP/exit1/.claude/hooks/readability-nudge.sh"
+printf '#!/usr/bin/env bash\necho "something else went wrong"\nexit 1\n' >"$TMP/exit1/scripts/check-readability.sh"
+set +e
+payload "$POSTS/bad.md" | bash "$TMP/exit1/.claude/hooks/readability-nudge.sh" >"$TMP/stdout" 2>"$TMP/stderr"
+RC=$?
+set -e
+expect "a checker exiting 1 with no RDxxx error line: silent" 0 empty empty
+
 # A checker that ships with the edited post's checkout is never executed:
 # an agent can edit a post in any checkout, and running that checkout's
 # script would run whatever code it carries. This repo's checker judges it.
