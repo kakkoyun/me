@@ -1,6 +1,11 @@
 ---
 title: "Hooking into the Go Toolchain"
 description: "How go build -toolexec lets us time, rewrite and instrument every compiler and linker run, from a small stopwatch to OpenTelemetry's otelc."
+tldr:
+  - "`go build -toolexec` runs every compiler, assembler and linker call through a program we pick."
+  - "That's enough to time a build, rewrite code, sneak in packages and call code we can't import, all without patching Go."
+  - "The cache key ignores `-toolexec`, so a wrapper that changes the output must change its `-V=full` answer too."
+  - "otelc does all of this for a whole program, and a full rebuild with it took about three times as long, OpenTelemetry SDK included."
 date: 2026-10-01T00:00:00Z
 publishDate: 2026-10-05T00:00:00Z
 categories:
@@ -57,6 +62,7 @@ the compiler swapped in by toolstash, a tool he wrote for working on the
 compiler itself. A few weeks later toolstash learned to time every command it
 ran. Years afterwards he described `-toolexec=time` as
 ["an accident - a mostly happy one"](https://github.com/golang/go/issues/27628#issuecomment-702251208).
+
 This post is about that happy accident, a corner of Go that Daniel Martí once
 called
 ["a space that hasn't been explored much so far"](https://golab.io/talks/diving-into-the-go-toolchain-to-obfuscate-builds).
@@ -112,7 +118,9 @@ into a binary.
 
 In other words, `go build` is running a lot of compile commands and linking the results
 together at the end. That makes sense, but how does it know what needs to be
-compiled, and what goes into the link? The build is actually a graph of
+compiled, and what goes into the link?
+
+The build is actually a graph of
 actions, one or more per package, and each action gets its own numbered
 directory under `$WORK`, a temporary directory the `go` command creates for the
 build. `b001` is our `main` package. Before running the compiler, the `go`
@@ -308,7 +316,9 @@ standard library ships a second set of packages just for tools:
 [`go/parser`](https://pkg.go.dev/go/parser) turns source into a syntax tree,
 [`go/ast`](https://pkg.go.dev/go/ast) describes every node in that tree, and
 [`go/printer`](https://pkg.go.dev/go/printer) and
-[`go/format`](https://pkg.go.dev/go/format) turn a tree back into code. These are
+[`go/format`](https://pkg.go.dev/go/format) turn a tree back into code.
+
+These are
 the packages
 [`gofmt` is built on](https://github.com/golang/go/blob/go1.27.1/src/cmd/gofmt/gofmt.go#L12-L16),
 and `go vet`'s checks run on them through the
@@ -356,6 +366,8 @@ loop over the file's top-level declarations, keep the functions, and
 `token.FileSet` is what turns a node back into a file, line and byte offset, so
 `lbrace` tells us exactly where the function's opening brace is.
 
+### Slipping in a log statement
+
 Now we need to add our log statement. The textbook way is to build it as more
 tree: every call, identifier and literal becomes a struct, and we splice them
 into the function body. It works, but it's wordy, in the way tax forms are
@@ -389,7 +401,9 @@ serious tools like otelc rewrite with it.
 
 Our toy takes a shortcut. It uses the tree only to find where each marked
 function's body starts, and inserts the new statement as plain text right after
-that brace, so every byte we didn't touch stays where it was. When the compile
+that brace, so every byte we didn't touch stays where it was.
+
+When the compile
 for our package comes through, `toyhook` writes the result into the action's own
 `$WORK` directory, which it finds from the compiler's `-o` flag, swaps the new
 file into the argument list, and runs the real compiler. Let's build it and use
@@ -479,7 +493,9 @@ the build, it does the same for the linker's file. That's a separate process,
 so `toyhook` saves the `go list` answer in a small state directory the first
 time and reads it back here. The linker needs those lines too, because it needs
 every package that ends up in the binary, including all of `log/slog`'s own
-dependencies. The compiler's file
+dependencies.
+
+The compiler's file
 grows from 7 to 79 lines, the linker's from 60 to 80, and our program logs
 through `slog`:
 
@@ -627,7 +643,9 @@ builds computed the same cache key for `greet`, from the same sources, the same
 flags and the same tool ID, so the plain build happily reused our rewritten
 version. Build them in the opposite order and it's just as wrong, the other way
 around: the plain build fills the cache first, `toyhook` is never even called
-for `greet`, and `app` ends up with no instrumentation at all. There's the thought we held on
+for `greet`, and `app` ends up with no instrumentation at all.
+
+There's the thought we held on
 to earlier: a wrapper only sees what the cache lets through. And the `toyhook`
 we've been using all along has exactly this flaw.
 
@@ -732,6 +750,8 @@ doesn't need that, otelc rewrites the condition to `false` and leaves the rest
 to the compiler's dead code elimination, one of the SSA passes Jesús walks
 through in his [SSA post](https://internals-for-interns.com/posts/the-go-ssa/),
 which reduces the whole thing to a plain call and a `defer`.
+
+### The toy's tricks, done properly
 
 The rest of our toy's tricks are in there too. otelc patches the `importcfg`
 files, and the trampolines it generates
@@ -848,6 +868,7 @@ And then go further. You now know where the compiler gets its files and how to
 hand it different ones. You know how to sneak packages into the `importcfg`,
 how to make the standard library call your code, and how to keep the build
 cache honest. That's the whole toolkit behind garble, Orchestrion and otelc.
+
 Rewriting source like this isn't something the Go team signed up to support,
 but nobody took the flag away either. Go hack your toolchain. 🛠️ Build
 something awesome, something weird, something that makes your colleagues ask
