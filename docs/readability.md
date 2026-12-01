@@ -69,14 +69,15 @@ suggests splitting sentences over 40 words; it never fails a build.
 paragraphs, list items and blockquote text, including the words inside inline
 `sidenote` and `tooltip` shortcodes, because a reader reads them. Frontmatter,
 code (fenced, indented, or inside a `highlight` shortcode), HTML comments, raw
-HTML blocks, tables (with or without outer pipes), image-only lines, lines
-that are only a shortcode, and link reference definitions are skipped. Blocks
-are found the way CommonMark finds them: a paragraph that merely opens with an
-inline tag such as `<abbr>` is prose, and indentation counts from the
-enclosing list item or blockquote. For `RD003`, a `tldr` counts when it
-renders at least one item: blank, null and non-string items do not count, and
-a single string counts as one. Each finding is reported at the first line of
-the block it is about, or at line 1 for a whole-post rule:
+HTML blocks, tables (with or without outer pipes, at the top level or inside a
+list item), image-only lines, lines that are only a shortcode, and link
+reference definitions are skipped. Blocks are found the way CommonMark finds
+them: a paragraph that merely opens with an inline tag such as `<abbr>` is
+prose, and indentation counts from the enclosing list item or blockquote.
+For `RD003`, a `tldr` counts when it renders at least one item: blank, null
+and non-string items do not count, and a single string counts as one. Each
+finding is reported at the first line of the block it is about, or at line 1
+for a whole-post rule:
 
 ```text
 content/posts/example.md:42: error RD001 paragraph is 180 words; the limit is 150 (split it ...)

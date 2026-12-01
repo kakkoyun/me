@@ -810,6 +810,64 @@ EOF
   expect_out "table: a delimiter row that does not match the header is text" "trace content/posts/table.md:23: para 3 words"
   expect_out "table: ...so the section holds only prose" "trace content/posts/table.md:7: section 11 words"
 
+  # A table inside a list item: the header and delimiter rows sit at the
+  # item's content column, after a blank line or straight under the item's
+  # text. Its rows run to a blank line or to the next item.
+  reset
+  post ltable.md <<EOF
+$FM
+
+- Item one:
+
+  Name | Description
+  --- | ---
+  $(words 300) | x
+
+  Item one again.
+
+- Item two:
+  Name | Description
+  :-- | --:
+  a | $(words 300)
+  $(words 300) | b
+- Item three.
+
+1. Step:
+   | Key | Value |
+   | --- | --- |
+   | a | $(words 300) |
+2. Next step.
+
+- a | b
+  --- | ---
+  $(words 300) | x
+
+- one | two | three
+  --- | ---
+EOF
+  READABILITY_TRACE=1 check "$POSTS/ltable.md"
+  expect_rc "table: a table inside a list item is skipped" 0
+  expect_out "table: ...so the item's text before it is all that counts" "trace content/posts/ltable.md:7: list 2 words"
+  expect_out "table: ...and text after it in the same item is list prose" "trace content/posts/ltable.md:13: list 3 words"
+  expect_out "table: ...and under the item's text the header is taken back out" "trace content/posts/ltable.md:15: list 2 words"
+  expect_out "table: ...and the next item ends the table" "trace content/posts/ltable.md:20: list 2 words"
+  expect_out "table: ...also for an ordered item" "trace content/posts/ltable.md:26: list 2 words"
+  expect_out "table: a delimiter that does not match the item's header is text" "trace content/posts/ltable.md:32: list 3 words"
+  expect_out "table: ...so the section holds only the items' prose" "trace content/posts/ltable.md:7: section 15 words"
+
+  reset
+  post ttable.md <<EOF
+$FM
+
+a | b
+--- | ---
+$(words 300) | x
+- Item straight after the table.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/ttable.md"
+  expect_out "table: a list item ends a top-level table too" "trace content/posts/ttable.md:10: list 5 words"
+  expect_out "table: ...and the rows stay skipped" "trace content/posts/ttable.md:7: section 5 words"
+
   # --- thematic breaks and setext underlines ---------------------------------
   reset
   post spaced.md <<EOF

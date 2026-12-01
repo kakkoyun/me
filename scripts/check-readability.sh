@@ -22,11 +22,11 @@
 # blockquote, not continuing a paragraph), `highlight` shortcode bodies, HTML
 # comments, raw HTML blocks (CommonMark's block starts; a paragraph that opens
 # with an inline tag such as <abbr> is prose), tables (a header and delimiter
-# row, outer pipes optional), image-only lines, shortcode-only lines and link
-# reference definitions are skipped. Lists never count as paragraph walls (they
-# are a chunking device) but their words count toward section length. Section
-# breaks are `#` to `####` headings and a thematic break (`---`, `- - -`,
-# `***`) outside blockquotes.
+# row, outer pipes optional, also inside a list item), image-only lines,
+# shortcode-only lines and link reference definitions are skipped. Lists never
+# count as paragraph walls (they are a chunking device) but their words count
+# toward section length. Section breaks are `#` to `####` headings and a
+# thematic break (`---`, `- - -`, `***`) outside blockquotes.
 #
 # Suppression: a line `<!-- readability-ignore RD001 RD005 -->` applies to the
 # next block. Before a heading it covers that heading's section (RD002); before
@@ -471,6 +471,22 @@ function cells(s,   t) {
   return gsub(/\|/, "", t) + 1
 }
 
+# CommonMark: only a bullet with content or an ordered item numbered 1 can
+# interrupt a paragraph.
+function item_interrupts(c) {
+  return c ~ /^[ \t]*[-*+][ \t]+[^ \t]/ || c ~ /^[ \t]*1[.)][ \t]+[^ \t]/
+}
+
+# A table runs to a blank line or to a block that can interrupt a paragraph.
+# A list item also ends it when it sits left of the table (at column tbase):
+# it is the next item of the list the table is in.
+function ends_table(c,   k) {
+  if (c ~ /^[ \t]*$/) return 1
+  k = classify(c)
+  if (k ~ /^(heading|fence|hr|comment|html|html1)$/) return 1
+  return k == "list" && (item_interrupts(c) || indent_width(c) < tbase)
+}
+
 function classify(c,   h) {
   if (c ~ /^[ \t]*$/) return "blank"
   if (c ~ /^[ \t]*(```|~~~)/) return "fence"
@@ -590,7 +606,7 @@ BEGIN {
   SW = section_warn + 0; SE = section_error + 0
   TW = tldr_words + 0; CW = toc_words + 0; CH = toc_headings + 0
   EW = emphasis_words + 0; MP = marks_per_para + 0; ED = emphasis_density + 0
-  infm = 0; infence = 0; incomment = 0; inhtml = 0; inicode = 0; inhl = 0; intable = 0
+  infm = 0; infence = 0; incomment = 0; inhtml = 0; inicode = 0; inhl = 0; intable = 0; tbase = 0
   btype = ""; inlist = 0; ld = 0; lastq = 0; prevtab = 0
   pending = ""; seen_first = 0; doc_ign = ""
   sec_line = 0; sec_words = 0; sec_ign = ""
@@ -644,9 +660,8 @@ BEGIN {
     if (q == icq && (c ~ /^[ \t]*$/ || indent_width(c) >= icol)) next
     inicode = 0
   }
-  # A table runs to a blank line or to a block that can interrupt a paragraph.
   if (intable) {
-    if (q == tq && c !~ /^[ \t]*$/ && classify(c) !~ /^(heading|fence|hr|comment|html|html1)$/) next
+    if (q == tq && !ends_table(c)) next
     intable = 0
   }
 
@@ -678,11 +693,11 @@ BEGIN {
   rel = ind - base
 
   # GFM table: a delimiter row under a header row with as many cells. The
-  # header is the last line of the paragraph above (taken back out of it) or
-  # a pipe-led line just skipped. Rows run to the end of the paragraph, so
-  # pipe-less rows (a | b) are skipped too.
+  # header is the last line of the paragraph or list item text above (taken
+  # back out of it) or a pipe-led line just skipped. Rows run to the end of
+  # the paragraph, so pipe-less rows (a | b) are skipped too.
   if (rel < 4 && is_delim(c)) {
-    if (btype == "para" && q == bq && blast ~ /\|/ && cells(blast) == cells(c)) {
+    if ((btype == "para" || btype == "list") && q == bq && blast ~ /\|/ && cells(blast) == cells(c)) {
       if (bn > 1) {
         btext = bprev
         end_block()
@@ -691,11 +706,13 @@ BEGIN {
       }
       intable = 1
       tq = q
+      tbase = base
       next
     }
     if (wastab && cells(tabhdr) == cells(c)) {
       intable = 1
       tq = q
+      tbase = base
       next
     }
   }
@@ -823,9 +840,8 @@ BEGIN {
   }
 
   if (kind == "list" && btype == "para") {
-    # CommonMark: only a bullet with content or an ordered list starting at 1
-    # interrupts a paragraph; anything else is a wrapped line of text.
-    if (c ~ /^[ \t]*[-*+][ \t]+[^ \t]/ || c ~ /^[ \t]*1[.)][ \t]+[^ \t]/) end_block()
+    # Any other list marker is a wrapped line of the paragraph.
+    if (item_interrupts(c)) end_block()
     else kind = "text"
   }
 
