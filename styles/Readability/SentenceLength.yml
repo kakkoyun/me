@@ -1,0 +1,16 @@
+# Advisory companion to scripts/check-readability.sh (docs/readability.md).
+#
+# The checker owns paragraph and section length. Vale owns the one unit the
+# checker does not look at, the sentence. This is a suggestion and never a
+# failure: a long sentence can be the right sentence.
+#
+# max: 40 was calibrated on content/posts in November 2026. It flags 17
+# sentences across 10 posts, all of them 41 to 64 words. 35 flagged 38 and 30
+# flagged 112, which is more noise than anyone will read. Tokens are \w+ runs,
+# so "don't" counts as two.
+extends: occurrence
+message: "This sentence has %s words. Split it where the idea turns (docs/readability.md suggests 40 or fewer)."
+scope: sentence
+level: suggestion
+max: 40
+token: '\b(\w+)\b'

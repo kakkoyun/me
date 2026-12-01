@@ -25,7 +25,7 @@ HUGO := $(MISE) hugo
 .PHONY: tools bootstrap submodules vale-packages require-runtime require-netlify
 .PHONY: links links-external lighthouse
 .PHONY: print-shell-files require-mise
-.PHONY: build serve serve-draft clean minify production netlify-deploy netlify-preview netlify-open list version netlify-update netlify-dev netlify-status netlify-logs netlify-init netlify-env netlify-build netlify-build-preview netlify-build-branch netlify-redirects netlify-validate-config deploy-all check-hugo local-setup verify buffer-update humanizer-update shellcheck actionlint lint test check vale vale-sync prose email-validate provenance
+.PHONY: build serve serve-draft clean minify production netlify-deploy netlify-preview netlify-open list version netlify-update netlify-dev netlify-status netlify-logs netlify-init netlify-env netlify-build netlify-build-preview netlify-build-branch netlify-redirects netlify-validate-config deploy-all check-hugo local-setup verify buffer-update humanizer-update shellcheck actionlint lint test check readability vale vale-sync prose email-validate provenance
 
 # Default target
 help:
@@ -78,7 +78,8 @@ help:
 	@echo "  make shellcheck         - Run shellcheck on all shell scripts"
 	@echo "  make actionlint         - Run actionlint on GitHub Actions workflows"
 	@echo "  make lint               - Run shellcheck + actionlint"
-	@echo "  make check              - Run lint + test (pre-commit gate)"
+	@echo "  make check              - Run lint + test + readability (pre-commit gate)"
+	@echo "  make readability        - Readability gate on content/posts (docs/readability.md)"
 	@echo "  make vale-sync          - Fetch third-party Vale style packages"
 	@echo "  make vale               - Run Vale prose linter on content/"
 	@echo "  make prose              - Run Vale and print a finding-count summary"
@@ -377,6 +378,8 @@ test: require-runtime
 	@bash scripts/test-check-repo-access.sh
 	@bash scripts/test-check-image-sizes.sh
 	@bash scripts/test-lighthouse-summary.sh
+	@bash scripts/test-check-readability.sh
+	@bash scripts/test-readability-nudge.sh
 	@bash scripts/test-check-ai-provenance.sh
 	@bash scripts/check-cms-fields.sh
 	@bash scripts/check-frontmatter.sh
@@ -385,7 +388,15 @@ test: require-runtime
 
 # Pre-commit gate: every static + dynamic check we run in CI.
 # Run this locally before pushing to catch issues before the PR opens.
-check: lint test
+# readability is listed here rather than inside `test` because CI runs it in
+# its own path-filtered workflow (readability.yml), not in lint.yml's test job.
+check: lint test readability
+
+# The readability gate (docs/readability.md), as readability.yml runs it.
+# Bash and awk only, so it needs no mise. Blocking: errors fail, except in
+# posts grandfathered by scripts/readability-baseline.txt.
+readability:
+	@bash scripts/check-readability.sh
 
 # Fetch third-party Vale style packages declared in .vale.ini
 vale-sync: require-mise
