@@ -404,9 +404,10 @@ function heading_level(c,   t, n) {
   return n
 }
 
-# Columns of leading whitespace, a tab advancing to the next multiple of 4.
-function indent_width(s,   i, n, w, ch) {
-  w = 0
+# Columns of leading whitespace in s when s starts at column col (default 0),
+# a tab advancing to the next multiple of 4.
+function indent_width(s, col,   i, n, w, ch) {
+  w = col + 0
   n = length(s)
   for (i = 1; i <= n; i++) {
     ch = substr(s, i, 1)
@@ -414,21 +415,23 @@ function indent_width(s,   i, n, w, ch) {
     else if (ch == "\t") w += 4 - w % 4
     else break
   }
-  return w
+  return w - col
 }
 
 # Column where the content of a list item starts: past the marker and the spaces
 # after it, or one past the marker when it is followed by nothing or by 5+
-# spaces (then the content is itself indented code).
-function item_col(c,   t, m, sp) {
+# spaces (then the content is itself indented code). A tab after the marker
+# counts from the column it sits at, so -<tab> and 1.<tab> both reach column 4.
+function item_col(c,   t, w, m, sp) {
   t = c
   sub(/^[ \t]*/, "", t)
+  w = indent_width(c)
   match(t, /^([-*+]|[0-9]+[.)])/)
   m = RLENGTH
   t = substr(t, m + 1)
-  sp = indent_width(t)
+  sp = indent_width(t, w + m)
   if (sp == 0 || sp > 4 || t ~ /^[ \t]*$/) sp = 1
-  return indent_width(c) + m + sp
+  return w + m + sp
 }
 
 # The content column of the innermost open list item a line indented ind

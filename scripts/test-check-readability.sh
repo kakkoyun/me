@@ -802,6 +802,24 @@ EOF
   expect_out "icode: code indented past a list item's content column is code" "trace content/posts/ilist.md:7: section 34 words"
   expect_out "icode: ...while a continuation at the content column is prose" "trace content/posts/ilist.md:11: list 24 words"
 
+  # A tab after the marker runs to the next tab stop, so -<tab> and 1.<tab>
+  # both put the content at column 4, and code sits at column 8.
+  reset
+  {
+    echo "$FM"
+    echo ""
+    printf -- '-\tItem one.\n\n\t    %s\n\n\tContinuation of item one, %s.\n\n' "$(words 300)" "$(words 5)"
+    printf '1.\tStep.\n\n\t\t%s\n\n\tStep continuation.\n\n' "$(words 300)"
+    printf -- '-\tOuter.\n\n    -\tInner.\n\n\t\t    %s\n\n\t\tInner continuation.\n' "$(words 300)"
+  } >"$POSTS/itab.md"
+  READABILITY_TRACE=1 check "$POSTS/itab.md"
+  expect_no "icode: code four columns past a -<tab> item's content is code" "trace content/posts/itab.md:9:"
+  expect_no "icode: ...and past a 1.<tab> item's content" "trace content/posts/itab.md:15:"
+  expect_no "icode: ...and past a nested -<tab> item's content" "trace content/posts/itab.md:23:"
+  expect_out "icode: a continuation at a -<tab> item's content column is prose" "trace content/posts/itab.md:11: list 9 words"
+  expect_out "icode: ...and at a nested one's" "trace content/posts/itab.md:25: list 2 words"
+  expect_out "icode: ...so the section holds only the items' prose" "trace content/posts/itab.md:7: section 18 words"
+
   reset
   post iquote.md <<EOF
 $FM
