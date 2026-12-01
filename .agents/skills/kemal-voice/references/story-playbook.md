@@ -2,7 +2,8 @@
 
 How a Kemal post is built, not just how it sounds. `SKILL.md` covers words and
 tone; this file covers structure, flow and the habits that make a long
-technical post easy to follow.
+technical post easy to follow; [readable-structure.md](readable-structure.md)
+covers the shape of the page for readers who skim.
 
 It is distilled from five iterations of "Hooking into the Go Toolchain"
 (October 2026, a guest post for Jesús Espino's *Internals for Interns*),
@@ -218,6 +219,13 @@ filler.
 - **Vale:** rejects sentences that start with "So", the word "very", a
   paragraph starting with "But", and banned vocabulary such as "unleash". Run
   `vale <file>` after every edit pass.
+- **Readability gate:** `make readability` (blocking in CI) fails a new post
+  on a wall-of-text paragraph or section, a long post without a `tldr`, or too
+  much emphasis; the thresholds are in `docs/readability.md`.
+  `bash scripts/check-readability.sh content/posts/<slug>.md` checks one post.
+  If you fix a post listed in `scripts/readability-baseline.txt`, delete its
+  line in the same commit. How to shape a post so it passes without losing the
+  story is in [readable-structure.md](readable-structure.md).
 - **Tabs in code blocks:** a markdownlint auto-fix (MD010) can turn tabs into
   spaces after edits. Restore tabs as the last step before staging, then check
   the staged blob: `git show :<path> | grep -c $'\t'`.

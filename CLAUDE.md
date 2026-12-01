@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+[AGENTS.md](AGENTS.md) is the short cross-agent summary of this file (commands, hard rules, the readability standard, a pre-PR checklist) for Codex, Cursor, Copilot and Claude alike; this file is the full reference.
+
 ## Project Overview
 
 Hugo static site (personal blog) using PaperMod theme, deployed to Netlify. Published at <https://kakkoyun.me>. All tool versions are pinned in `mise.toml`; the Hugo version is mirrored into `netlify.toml` (`HUGO_VERSION`) because Netlify builds with its own Hugo.
@@ -30,11 +32,11 @@ make humanizer-update   # Pull latest humanizer skill submodule
 make vale-sync          # Fetch third-party Vale style packages (proselint, write-good)
 make vale               # Run Vale prose linter on content/
 make provenance         # AI-provenance gate: C2PA markers on images (+ text watermarks, if enabled)
-make test               # Script unit tests + CMS field and frontmatter checks
+make test               # Script unit tests + CMS field and frontmatter checks + agent-doc drift guards
 make fmt                # Format shell scripts with shfmt (style from .editorconfig)
 make fmt-check          # Fail if any shell script is unformatted
 make lint               # shfmt --check + ShellCheck + actionlint
-make check              # Pre-commit gate: lint + test (run before opening a PR)
+make check              # Pre-commit gate: lint + test + readability (run before opening a PR)
 make prose              # Alias for vale with a summary count
 make readability        # Readability gate on content/posts (blocking; also part of make check)
 make links              # Offline internal link check (mirrors the links-internal CI job)
@@ -111,7 +113,7 @@ actions read their version straight out of mise.toml.
 - `layouts/partials/tldr.html` -- TL;DR box from the optional `tldr` front matter list, rendered by `single.html` after the series nav and before the ToC. An `<aside>` named by a non-heading `<p>` label, so it stays out of the ToC; each item goes through `RenderString` (inline markdown)
 - `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: the highlighter marker (`<mark>`) and accent bold (`<strong>`), upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
 - `layouts/_default/graph.html` + `layouts/_default/graph.json.json` -- `/graph/` content-graph page and its JSON endpoint (`/graph/index.json`); rendering via dependency-free canvas force sim in `assets/js/graph.js` (~5.5 KB minified, loads only on that page; wheel/pinch zoom, background-drag pan, keyboard-accessible view controls)
-- `layouts/robots.txt` -- Explicitly welcomes AI crawlers, references llms.txt
+- `layouts/robots.txt` -- Explicitly welcomes AI crawlers, references `llms.txt`
 - `layouts/partials/start-here.html` -- Homepage "Start Here" cards (Go, eBPF, open source) as a self-advancing scroll-snap carousel (inline JS ~30 lines: auto-advance pauses on hover/focus/interaction, honors `prefers-reduced-motion`; controls are buttons, never anchors, so the page never scrolls; without JS the first card renders static), driven by `params.startHere` in `config.yaml`; see Homepage Curation below
 
 ### Homepage Curation
@@ -295,11 +297,13 @@ Standalone pages (`about.md`, `now.md`, etc.) disable metadata display: `comment
 
 ## Prose Quality
 
-Three layered defenses against AI-slop prose. All advisory; none block merges.
+Layered defenses against AI-slop prose and walls of text. The voice and style checks below are advisory and never block a merge. The exception is the readability gate (`make readability`, `readability.yml`): it fails a PR when a post that is not in its baseline has an error-level finding. See Readability (ADHD-friendly) below.
 
+- **[AGENTS.md](AGENTS.md)** -- the cross-agent brief (Codex, Cursor, the Copilot cloud agent, Claude): commands, hard rules, the "Writing for ADHD readers" rules and thresholds, the baseline workflow and a pre-PR checklist. Points back here and to `docs/readability.md` for depth.
 - **[REVIEW.md](REVIEW.md)** -- voice and prose-quality criteria. Companion to the Vale rules and the `prose-review.yml` workflow.
 - **[.claude/skills/kemal-voice/SKILL.md](.claude/skills/kemal-voice/SKILL.md)** -- Anthropic-format skill. Auto-loads when editing files under `content/posts/`, `content/talks/`, `content/notes/`. Encodes tone, banned vocabulary, formulaic openers, patterns to scrutinize, and tone-by-category notes.
 - **[.agents/skills/kemal-voice/references/story-playbook.md](.agents/skills/kemal-voice/references/story-playbook.md)** -- how a post is built: the deep-dive arc, a running thread, foreshadowing and callbacks, introducing and explaining every code block, inline sources, what to cut, signature moves from earlier posts, a whimsy budget, and the tooling gotchas below. Read it before drafting or restructuring a post.
+- **[.agents/skills/kemal-voice/references/readable-structure.md](.agents/skills/kemal-voice/references/readable-structure.md)** -- shaping a post for skimming readers in the author's voice: headings as signposts, splitting paragraphs where the idea turns, one `==mark==` per section at most, writing the `tldr`, and when not to use a list, each with a before-and-after example.
 - **[.claude/commands/write-blog.md](.claude/commands/write-blog.md)** -- `/write-blog <idea> [--guest <host>]`, the end-to-end pipeline from an idea to a draft PR: worktree, story shaping, evidence and real captures, drafting, independent reviews, the quality chain and mechanical gates, Hugo and difit previews, and the approval-gated draft PR. Each revision round is its own commit.
 - **[docs/readability.md](docs/readability.md)** -- the "writing for ADHD readers" standard and the one prose check that blocks: `scripts/check-readability.sh` enforces paragraph and section length, a `tldr` on long posts, a ToC suggestion and sparing emphasis (rules RD001-RD005), with pre-standard posts grandfathered in `scripts/readability-baseline.txt`. Run with `make readability`; a PostToolUse hook (`.claude/hooks/readability-nudge.sh`) feeds findings back to agents editing posts.
 - **Vale** (`.vale.ini` + `styles/Slop/`) -- runs automatically on every content PR via `prose.yml` (reviewdog inline annotations). Run locally with `make vale`.
@@ -307,14 +311,17 @@ Three layered defenses against AI-slop prose. All advisory; none block merges.
 - **[.claude/commands/capture.md](.claude/commands/capture.md)** -- `/capture blogmentation [topic]` to draft a short-form solution post (300-800 words, `categories: [blogmentation]`). Use `--weekly` to scan recent Claude Code sessions and surface candidates. Skill at `.agents/skills/blogmentation/SKILL.md`.
 - **`prose-review.yml`** -- Claude prose reviewer. Triggered on demand by applying the `prose-review` label to a PR. Follows the procedure in `.claude/commands/prose-review.md` and pulls voice rules from `REVIEW.md` and the `kemal-voice` skill.
 - **`claude-code-review.yml`** -- generic code reviewer. Triggered on demand by applying the `claude-review` label.
+- **[.github/copilot-instructions.md](.github/copilot-instructions.md)** -- repo-wide Copilot instructions (Chat, the cloud agent and code review), aligned with this file; sends agents to `AGENTS.md`.
+- **[.github/instructions/blog-posts.instructions.md](.github/instructions/blog-posts.instructions.md)** -- Copilot path instructions for `content/posts/` and `content/talks/`: the readability checklist with its thresholds, the judgment checks the gate cannot do, the hard-banned vocabulary and openers from `REVIEW.md`, and how to review (about five suggestions with concrete rewrites, voice kept). Self-contained, because Copilot code review is not documented to read `AGENTS.md` or follow links.
+- **[.github/instructions/site-readability.instructions.md](.github/instructions/site-readability.instructions.md)** -- Copilot path instructions for `assets/css/**`, `layouts/**` and `config.yaml`: the reading-surface invariants (typography, contrast in both themes, no new JS without a reason, admonitions and the TL;DR box in step, sized images, `prefers-reduced-motion`).
 
 **Target tone:** clear, explanatory, fun, whimsical, honest, open. Take the technical material seriously; do not take yourself seriously. See `REVIEW.md` for the full description.
 
 **Patterns to scrutinize, not preserve:** em-dash parenthetical asides (`— X —`), negative parallelism ("it's not X, it's Y" / "not just X, but Y"), and triadic rhythm all read as AI-flavored when overused. Vale flags the first two at `suggestion` (via `Slop.Density` and `Slop.Parallelism`). Triadic rhythm is review-by-eye. A single instance is fine; clusters are not.
 
-**Before opening a PR with a new post:** run `make prose`. First-time setup: `mise install` (fetches Vale) and `make vale-sync`.
+**Before opening a PR with a new post:** run `make prose` and `make readability`. First-time setup: `mise install` (fetches Vale) and `make vale-sync`.
 
-**Story over completeness.** A post that passes every vocabulary rule can still read as a schematic list of facts. Tell it as something we do together, introduce and explain every code block, link sources inline, and move true-but-distracting detail to a backup document. The story playbook above has the details.
+**Story over completeness.** A post that passes every vocabulary rule can still read as a schematic list of facts. Tell it as something we do together, introduce and explain every code block, link sources inline, and move true-but-distracting detail to a backup document. The story playbook above has the details. Chunking for skimming readers serves the story rather than replacing it: split paragraphs and add signpost headings, but never turn a narrative into bullets (`readable-structure.md`).
 
 **Drafting gotchas** (all hit while writing a long post):
 
@@ -324,6 +331,44 @@ Three layered defenses against AI-slop prose. All advisory; none block merges.
 - `lychee` needs `--root-dir "$PWD/static"` for `/uploads/` links, and GitHub blob pages sometimes answer 503; confirm those with `gh api`.
 - macOS ships GNU Make 3.81, which can't parse this Makefile; use `gmake`.
 - `hugo server -D -F` previews drafts and future-dated posts.
+- `make readability` blocks CI on a new post. Check one post with `bash scripts/check-readability.sh content/posts/<slug>.md`; the PostToolUse hook already runs it after every edit an agent makes to a post.
+
+### Readability (ADHD-friendly)
+
+[docs/readability.md](docs/readability.md) is the canonical standard: posts are shaped for readers with ADHD, which in practice means for everyone reading on a phone between two other things. Do not change its rules or thresholds without changing `scripts/check-readability.sh` in the same PR; `scripts/test-check-readability.sh` fails when the doc's rule table and `--print-config` disagree. Every surface below teaches or applies that one standard:
+
+- **Spec**: `docs/readability.md`. Principles, the rule table, how the gate works, and why bionic reading, justified text and auto-hyphenation are out of scope.
+- **Checker**: `scripts/check-readability.sh` (bash and POSIX awk, no mise), run by `make readability` and by `make check`. `--print-config` prints the effective thresholds; `READABILITY_TRACE=1` prints every block's word count.
+- **Vale**: `Readability.SentenceLength` (`styles/Readability/`) suggests splitting sentences over forty words. Advisory only.
+- **Hook**: `.claude/hooks/readability-nudge.sh`, a PostToolUse hook on `Edit|Write|MultiEdit` of a post. Errors go back to the agent to fix (exit 2), warnings arrive as context, a clean post is silent.
+- **CI**: `readability.yml`, blocking, on PRs against any base branch and on `master` pushes that touch posts or the gate.
+- **Copilot**: `.github/instructions/blog-posts.instructions.md` (review of posts and talks) and `site-readability.instructions.md` (the reading surface). `.github/copilot-instructions.md` and `AGENTS.md` carry the summary.
+- **Review**: REVIEW.md's "Scannability (ADHD-friendly)" section, used by `/prose-review` and `prose-review.yml`.
+- **Skills**: `kemal-voice` and its `references/readable-structure.md`; `blogpost`, `blogmentation`, `/write-blog` and `/capture` run `make readability` as a step.
+- **Drift guards**: `scripts/test-agent-docs.sh` in `make test` (below).
+
+The rules, at their defaults:
+
+| ID | Rule | Default threshold | Level |
+| --- | --- | --- | --- |
+| RD001 | Paragraph length (list items don't count; blockquotes and admonitions do) | warning above `READABILITY_PARA_WARN=90` words, error above `READABILITY_PARA_ERROR=150` | warning, error |
+| RD002 | Section length between `#` to `####` headings or `---` breaks | warning above `READABILITY_SECTION_WARN=350` words, error above `READABILITY_SECTION_ERROR=600` | warning, error |
+| RD003 | A `tldr` on long posts | a body of at least `READABILITY_TLDR_WORDS=1000` words with no `tldr` | error |
+| RD004 | A ToC on long multi-section posts | at least `READABILITY_TOC_WORDS=1500` words and `READABILITY_TOC_HEADINGS=3` headings without `showToc: true` | warning |
+| RD005 | Sparing emphasis | a bold or `==mark==` span over `READABILITY_EMPHASIS_WORDS=12` words, over `READABILITY_MARKS_PER_PARA=1` mark per paragraph, or over `READABILITY_EMPHASIS_DENSITY=3` spans per hundred words | warning |
+| RD000 | Baseline hygiene | a baselined post with no error left, or a line naming a missing file | error |
+
+**Threshold convention.** In guidance files a readability threshold is written only as `NAME=value` inline code, on a line that names its rule ID, and that line spells any other number in words. `scripts/test-agent-docs.sh` checks every such token against `--print-config` and against the rule the doc assigns it, flags stray digits on rule lines, and requires the full set in `AGENTS.md`, this file, `blog-posts.instructions.md` and `readable-structure.md`. A hard-wrapped line that puts a token on a different line from its rule ID fails too; rewrap it. The same script asserts that `.claude/skills` is still the symlink to `.agents/skills` (or, if it ever becomes a real directory, that every pair of skills is byte-identical, with `humanizer` a symlink to `tools/humanizer`), and that every `applyTo` glob in `.github/instructions/` matches a tracked file.
+
+**Baseline and ratchet.** `scripts/readability-baseline.txt` lists the posts that predate the standard; their errors are reported as `[baselined]` warnings. Every new post is unlisted, so its errors fail. The list only shrinks: when you fix a baselined post, delete its line in the same commit, or the gate fails with RD000. A line for a deleted post fails the same way. Never add a post to the baseline to get it past the gate.
+
+**Suppressing a rule.** A comment line applies to the next block: `<!-- readability-ignore RD001 -->`, with several IDs allowed in one comment. Before a heading it covers that section (RD002); before the first block of the body it also covers the whole-post rules. It is a visible decision in the diff; prefer fixing the text.
+
+**Story and chunks.** The voice guide's "story over completeness" and its warning about runs of `**Term**:` bullets do not conflict with the standard's "chunk, list sequences, emphasise sparingly". Chunking serves the story, a post never becomes a listicle, emphasis marks the one load-bearing phrase, and a heading is a signpost written in the author's voice. Say this wherever the two rule sets meet.
+
+**Automatic Copilot review (a user action).** Copilot code review reads `.github/copilot-instructions.md` plus the matching `.github/instructions/*.instructions.md`, and it is not documented to read `AGENTS.md`, which is why those files are self-contained. To have Copilot review every PR, the repository owner adds the "Automatically request Copilot code review" rule to a branch ruleset under Settings → Rules → Rulesets (optionally with "Review new pushes" and "Review draft pull requests"). It needs a Copilot Pro, Pro+, Max, Business or Enterprise plan. Nothing in this repository can turn it on.
+
+**Stacked PRs get reduced CI.** `build.yml`, `lint.yml` and `links.yml` run on pull requests only when the base is `master` (`branches: [master]`). A PR stacked on another branch gets just the workflows without that filter, such as `readability.yml` and `prose.yml`, until it is retargeted to `master`. Run `make check` and `make production && make verify` locally before trusting a stacked PR's checks.
 
 ## AI Provenance
 
@@ -395,7 +440,7 @@ GitHub Actions workflows:
 - **`main.yml`** -- Daily cron updates `content/notes/_index.md` from Obsidian Publish RSS feed. Do not hand-edit the area between `<!-- NOTE-LIST:START -->` comment tags. It does **not** push to master: `skip_commit: true` plus a branch → PR → squash-merge step, so the `master` ruleset needs no bypass actor. Before merging, the workflow waits for the PR's checks to finish: the ruleset has required CodeQL code-scanning results since its Oct 2026 edit, and a merge attempted while the analysis is still pending is refused with "the base branch policy prohibits the merge" — that refusal left one duplicate open PR per day through November 2026 until the wait was added. A run also closes any `automation/notes-*` PR an earlier failed run left open, so failures self-clean instead of piling up. `enable_keepalive: false` is also deliberate — it defaults to **on** and makes a dummy commit straight to the default branch every ~50 days, a push that appears nowhere in the workflow file.
 - **`deploy-scheduled.yml`** -- Daily cron at `00:10 UTC` (+ manual `workflow_dispatch`) that POSTs the Netlify build hook so **future-dated posts go live on their publish day**. The production build omits `--buildFuture` (see `netlify.toml`), so a post merged ahead of its `publishDate` stays hidden until a build runs at/after that date; a push to master only rebuilds when something is pushed, so this cron is what flips scheduled posts visible. A pre-flight `check` job runs `scripts/posts-publishing-today.sh` and skips the Netlify hook entirely when nothing is due, so the cron only consumes a build minute on a publishing day; `workflow_dispatch` bypasses the gate (the human pressing it has already decided). After triggering the build it verifies a *today-dated* post actually went live (same `scripts/posts-publishing-today.sh` + `scripts/check-post-live.sh`) rather than blindly sleeping — Netlify's atomic deploys keep the homepage at 200 off the old build, so reachability alone wouldn't prove freshness. Needs the `NETLIFY_BUILD_HOOK_URL` secret. Use the manual dispatch as a "publish now" button. **This is the publishing mechanism — promotion (below) no longer rebuilds.**
 - **`lint.yml`** -- shfmt, ShellCheck, and actionlint, all at the versions pinned in
-  `mise.toml` and installed per-job by `jdx/mise-action`, plus `make test` (which includes `scripts/test-check-image-sizes.sh`). Each job asserts the resolved tool version matches the mise pin, so a runner-preinstalled tool shadowing the pin fails loudly. ShellCheck and actionlint emit native GitHub annotations, so findings still appear inline on the PR diff without an action wrapper choosing the binary. The ShellCheck job takes its file list from `make print-shell-files`, i.e. the Makefile's own `SHELL_FILES`; the previous reviewdog step globbed `scripts/*.sh`, so a shell script anywhere else was linted locally but not in CI. Any finding fails the job, matching `make lint`. `make test` includes `scripts/check-admin-csp.sh`, which fails if `static/admin/index.html` is edited without recomputing the inline-script sha256 hashes pinned in the `/admin/*` CSP, and `scripts/check-ai-provenance.sh`, which fails on any image whose C2PA Content Credentials say it was AI-generated (see AI Provenance above). **The `Script tests` job is what makes the provenance gate blocking** — and only while `Script tests` is a required status check in the `master` ruleset. Require that exact name: `lint.yml` is *named* Lint but emits no check called `lint`, so requiring `lint` would wait forever. Before enabling it, note that the automation PRs (daily notes, promotion ledger) are opened with `GITHUB_TOKEN`, which suppresses workflow events — so the required check never runs on them and they become unmergeable. See [docs/ai-provenance.md](docs/ai-provenance.md).
+  `mise.toml` and installed per-job by `jdx/mise-action`, plus `make test` (which includes `scripts/test-check-image-sizes.sh`). Each job asserts the resolved tool version matches the mise pin, so a runner-preinstalled tool shadowing the pin fails loudly. ShellCheck and actionlint emit native GitHub annotations, so findings still appear inline on the PR diff without an action wrapper choosing the binary. The ShellCheck job takes its file list from `make print-shell-files`, i.e. the Makefile's own `SHELL_FILES`; the previous reviewdog step globbed `scripts/*.sh`, so a shell script anywhere else was linted locally but not in CI. Any finding fails the job, matching `make lint`. `make test` includes `scripts/check-admin-csp.sh`, which fails if `static/admin/index.html` is edited without recomputing the inline-script sha256 hashes pinned in the `/admin/*` CSP, and `scripts/check-ai-provenance.sh`, which fails on any image whose C2PA Content Credentials say it was AI-generated (see AI Provenance above). **The `Script tests` job is what makes the provenance gate blocking** — and only while `Script tests` is a required status check in the `master` ruleset. Require that exact name: `lint.yml` is *named* Lint but emits no check called `lint`, so requiring `lint` would wait forever. Before enabling it, note that the automation PRs (daily notes, promotion ledger) are opened with `GITHUB_TOKEN`, which suppresses workflow events — so the required check never runs on them and they become unmergeable. See [docs/ai-provenance.md](docs/ai-provenance.md). It also runs `scripts/test-agent-docs.sh`, the drift guards for the agent and reviewer guidance (see Readability under Prose Quality).
 - **`prose.yml`** -- Vale prose lint on `content/**/*.md` PRs. Advisory (does not block). Auto-fires on content paths.
 - **`readability.yml`** -- Readability gate (`scripts/check-readability.sh`, standard in `docs/readability.md`) on PRs and `master` pushes touching `content/posts/**` or the gate itself. **Blocking**, unlike the other prose checks: it counts words against fixed thresholds, so a finding is reproducible with `make readability`. Grandfathered posts (`scripts/readability-baseline.txt`) only warn; a baselined post that becomes clean fails until its line is removed (the ratchet). Emits annotations and a per-post metrics table in the run summary. Bash and awk only, no mise.
 - **`prose-review.yml`** -- Claude prose review. Label-triggered only (apply `prose-review` to fire). Reads `REVIEW.md` and the `kemal-voice` skill. Advisory.

@@ -64,6 +64,8 @@ Captures a topic or idea and scaffolds a complete Hugo blog post draft with fron
      - blog
    showToc: true
    tocOpen: false
+   # tldr:      # one to five one-line takeaways; write them last, from the finished draft
+   #   - "..."
    ---
    ```
 
@@ -109,10 +111,14 @@ Captures a topic or idea and scaffolds a complete Hugo blog post draft with fron
    - Draft each section based on the outline and any Obsidian notes
    - Include code snippets where relevant
    - Follow `.agents/skills/kemal-voice/SKILL.md` and the story playbook: "we" for the journey, every code block introduced and explained, sources linked inline, a few whimsical asides
+   - Shape it for skimming readers (`.agents/skills/kemal-voice/references/readable-structure.md`): the point first in every paragraph, a new paragraph where the idea turns, at most one `==mark==` (the marker) per paragraph and sparingly, italic only for stress, titles, quotes and notes
 
    If no, leave the outline with placeholder comments for each section.
 
-7. **Create a Things 3 task**
+7. **Check readability**
+   From `~/Vaults/blog`, run `bash scripts/check-readability.sh content/posts/<slug>.md` (or `make readability` for every post) and fix any error before handing the draft over; the standard is `docs/readability.md`. A body of `READABILITY_TLDR_WORDS=1000` words or more needs a `tldr` (RD003): one to five one-line takeaways, each one something the body delivers, written from the finished draft. A long post with several sections also wants `showToc: true` (RD004). An outline with placeholder comments passes trivially, so run it again once sections are fleshed out.
+
+8. **Create a Things 3 task**
    Check if the Things 3 MCP tools are available (`things/add_todo`). If available, present a summary before creating:
    > I'll create a Things 3 task: "Edit and publish: Post Title" with tags writing, blog. Proceed?
 
@@ -123,12 +129,13 @@ Captures a topic or idea and scaffolds a complete Hugo blog post draft with fron
 
    **Fallback:** If Things 3 MCP is not available, skip and print the suggested task in a copyable format instead.
 
-8. **Present the result**
+9. **Present the result**
    Show the user:
    - The full path to the created draft
    - The outline or content summary
    - The Things 3 task (if created)
    - Remind them the post is set to `draft: true`
+   - The `make readability` result, and a reminder to run `make prose` and `make readability` again before opening a PR
 
 ## Common Mistakes
 
@@ -139,3 +146,5 @@ Captures a topic or idea and scaffolds a complete Hugo blog post draft with fron
 - Starting the post with a heading — open with prose
 - Using generic tags that do not aid discoverability — tags should be specific technologies or concepts
 - Forgetting to set `draft: true` — never publish directly from this workflow
+- Skipping the `tldr` on a long post, which fails the readability gate (RD003), or writing it as a teaser, which breaks the promise at the top of the post
+- Turning the story into bullets to make sections shorter — split paragraphs and add signpost headings instead (`readable-structure.md`)
