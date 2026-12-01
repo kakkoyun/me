@@ -50,7 +50,7 @@ Examples of JIT-compiled languages include Java, .NET, Erlang, JavaScript (Node.
 often using direct feedback from runtime to guide compiler optimizations on the fly.
 
 Because functions are compiled on the fly, there is no pre-built, discoverable symbol table in any object files. Instead, the symbol table is created on the fly.
-The symbol mappings (location to symbol) are usually stored in the _memory_ of the [runtime](<https://en.wikipedia.org/wiki/Runtime_(program_lifecycle_phase)>) or [virtual machine](https://en.wikipedia.org/wiki/Virtual_machine)
+The symbol mappings (location to symbol) are usually stored in the ==memory== of the [runtime](<https://en.wikipedia.org/wiki/Runtime_(program_lifecycle_phase)>) or [virtual machine](https://en.wikipedia.org/wiki/Virtual_machine)
 and used for rendering human-readable stack traces when it is needed _, e. g._ when an exception occurs, the runtime will use the symbol mappings to render a human-readable stack trace.
 
 The good thing is that most of the runtimes provide supplemental symbol mappings for the just-in-time compiled code for Linux to use `perf`.
