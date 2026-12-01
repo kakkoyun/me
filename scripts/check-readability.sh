@@ -481,13 +481,17 @@ function item_interrupts(c) {
 }
 
 # A table runs to a blank line or to a block that can interrupt a paragraph.
-# A list item also ends it when it sits left of the table (at column tbase):
-# it is the next item of the list the table is in.
-function ends_table(c,   k) {
+# Such a block starts within three columns of the container of the table
+# (column tbase): a line four or more past it is a row, whatever it looks
+# like. A list item also ends it when it sits left of the table: it is the
+# next item of the list the table is in.
+function ends_table(c,   k, r) {
   if (c ~ /^[ \t]*$/) return 1
+  r = indent_width(c) - tbase
+  if (r >= 4) return 0
   k = classify(c)
   if (k ~ /^(heading|fence|hr|comment|html|html1)$/) return 1
-  return k == "list" && (item_interrupts(c) || indent_width(c) < tbase)
+  return k == "list" && (item_interrupts(c) || r < 0)
 }
 
 function classify(c,   h) {

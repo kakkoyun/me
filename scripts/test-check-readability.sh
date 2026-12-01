@@ -924,6 +924,49 @@ EOF
   expect_out "table: a list item ends a top-level table too" "trace content/posts/ttable.md:10: list 5 words"
   expect_out "table: ...and the rows stay skipped" "trace content/posts/ttable.md:7: section 5 words"
 
+  # Four or more columns past the table's container a line starts no block,
+  # so a list marker, heading or fence there is a row, as goldmark renders
+  # it. Within three columns an item still ends the table.
+  reset
+  post itable.md <<EOF
+$FM
+
+a | b
+--- | ---
+x | y
+    - cell | x
+    # heading | x
+$(words 200) | x
+
+After.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/itable.md"
+  expect_rc "table: a list marker four columns in is a row" 0
+  expect_no "table: ...so the row after it is no paragraph" "RD001"
+  expect_out "table: ...and the section holds only prose" "trace content/posts/itable.md:7: section 1 words"
+
+  reset
+  post iltable.md <<EOF
+$FM
+
+- Item:
+
+  a | b
+  --- | ---
+  x | y
+      - cell | x
+      1. one | x
+      \`\`\`fence | x
+  $(words 200) | x
+     - Nested item.
+
+After.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/iltable.md"
+  expect_no "table: ...also four columns past a list item's content" "trace content/posts/iltable.md:15:"
+  expect_out "table: ...while an item three columns past it ends the table" "trace content/posts/iltable.md:16: list 2 words"
+  expect_out "table: ...so the section holds only the items' prose" "trace content/posts/iltable.md:7: section 4 words"
+
   # --- thematic breaks and setext underlines ---------------------------------
   reset
   post spaced.md <<EOF
