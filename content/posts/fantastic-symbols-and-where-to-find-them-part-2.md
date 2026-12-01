@@ -1,6 +1,11 @@
 ---
 title: Fantastic Symbols and Where to Find Them - Part 2
 description: "Part 2 explores symbolization in interpreted and JIT-compiled languages including Python, Ruby, JavaScript, JVM, and .NET, covering how each runtime handles symbol information differently."
+tldr:
+  - "JIT-compiled runtimes like Java, .NET and Node.js build their symbol tables in memory, on the fly, so there's no object file to read them from."
+  - "Most of them can write `perf` map files to `/tmp/perf-$PID.map`, though usually only when asked, like `node --perf-basic-prof` or the JVM's perf-map-agent."
+  - "For interpreted languages like Python and Ruby, `perf` shows the interpreter's own symbols, handy for spotting garbage collection, but not the language-level context you expect."
+  - "Your program's symbols live in runtime-specific memory structures, so a general-purpose profiler needs a routine for each runtime, sometimes for each version."
 date: 2022-01-27T00:00:00Z
 publishDate: 2022-01-27T00:00:00Z
 categories:
@@ -144,6 +149,7 @@ So these symbols are also helpful for debugging.
 
 Lastly, to completely resolve the stack traces of the runtime, we might need to obtain the debug information for the linked libraries.
 If you remember from [the first blog post](https://www.polarsignals.com/blog/posts/2022/01/13/fantastic-symbols-and-where-to-find-them), debuginfo files can help us.
+
 Debuginfo files for software packages are available through package managers in Linux distributions.
 Usually for an available package called `mypackage` there exists a `mypackage-dbgsym`, `mypackage-dbg` or `mypackage-debuginfo` package.
 There are also [public servers](https://sourceware.org/elfutils/Debuginfod.html) that serve debug information.
