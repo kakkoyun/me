@@ -1,6 +1,11 @@
 ---
 title: "Auto-Instrumenting Go: From eBPF to USDT Probes"
 description: "A deep dive into approaches for instrumenting Go applications without changing source code — comparing compile-time, eBPF, runtime injection, and USDT methods with benchmarks."
+tldr:
+  - "Go is hard to auto-instrument: static binaries, no `LD_PRELOAD`, its own calling convention, and goroutine stacks the runtime can move."
+  - "In our benchmarks of the same Go HTTP server, CPU and memory overhead was negligible, and compile-time instrumentation with Orchestrion had the highest throughput."
+  - "Native USDT probes in a custom Go fork show that standard-library tracepoints are feasible, though the fork is strictly a proof of concept."
+  - "These approaches don't compete: each fits a different deployment scenario, and they can coexist."
 date: 2026-02-27T00:00:00Z
 publishDate: 2026-02-27T00:00:00Z
 categories:
@@ -18,6 +23,8 @@ cover:
   image: /uploads/fosdem26_go_talk.jpeg
   alt: Auto-Instrumenting Go
   caption: FOSDEM 2026 — Go Devroom
+showToc: true
+tocOpen: false
 promotedAt:
   - 2026-02-27T00:00:00Z
 ---
@@ -177,7 +184,9 @@ For Go, this approach is more useful as a debugging tool than a production instr
 
 ### USDT Probes: The Novel Part
 
-USDT (User Statically-Defined Tracing) probes are a mechanism from the DTrace/SystemTap world. They are marker points compiled into a binary that external tooling (bpftrace, perf, DTrace) can attach to at runtime. The key properties: **the sites are stable and named, so a tool attaches without disassembling functions, and no uretprobe is needed**, which matters for Go because uretprobes and Go's moving stacks don't mix. When no consumer is attached, the probe site itself is a NOP instruction. The arguments it would pass can still cost something to compute, which the fork below hasn't benchmarked yet.
+USDT (User Statically-Defined Tracing) probes are a mechanism from the DTrace/SystemTap world. They are marker points compiled into a binary that external tooling (bpftrace, perf, DTrace) can attach to at runtime. The key properties: **the sites are stable and named, so a tool attaches without disassembling functions, and no uretprobe is needed**, which matters for Go because uretprobes and Go's moving stacks don't mix.
+
+When no consumer is attached, the probe site itself is a NOP instruction. The arguments it would pass can still cost something to compute, which the fork below hasn't benchmarked yet.
 
 We built two proof-of-concept implementations.
 

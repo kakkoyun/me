@@ -17,7 +17,6 @@
 # <!-- readability-ignore RDxxx --> on the line before it (docs/readability.md).
 #
 # Seeded on 2026-11-29 with exactly the posts that had a would-be error then.
-content/posts/fosdem-2026-auto-instrumenting-go.md
 content/posts/fosdem-2026-measuring-software-performance.md
 content/posts/fosdem-2026.md
 content/posts/hooking-into-the-go-toolchain.md
