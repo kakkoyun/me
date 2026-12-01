@@ -1,7 +1,17 @@
 /* Admonitions — tinted alert boxes for GitHub/Obsidian-style blockquote alerts.
    Markup from layouts/_default/_markup/render-blockquote.html:
    <blockquote class="admonition admonition-note"><p class="admonition-title">svg<span>Note</span></p>
-   <div class="admonition-content">…</div></blockquote> */
+   <div class="admonition-content">…</div></blockquote>
+
+   Contrast: each --adm-accent is the title, icon and edge colour, and is at
+   least 4.5:1 against its own tint composited over the page (--theme), in
+   both themes. The tints are translucent, so measure the composite, not the
+   rgba. The note, important, warning and caution titles (light) and the
+   important and caution titles (dark) were 4.25-4.48:1, so they were darkened
+   or lightened by the smallest HSL-lightness step that clears 4.5:1 with a
+   little rounding margin (4.56-4.60:1 now), hue and saturation kept. The tip
+   (4.52:1 light) and the other dark titles already passed. The tints did not
+   change. */
 
 .post-content .admonition {
   --adm-accent: var(--primary);
@@ -14,20 +24,20 @@
   font-style: normal;
   color: var(--content);
 }
-.post-content .admonition-note      { --adm-accent: #316dca; --adm-bg: rgba(49, 109, 202, 0.07); }
+.post-content .admonition-note      { --adm-accent: #306cc8; --adm-bg: rgba(49, 109, 202, 0.07); }
 .post-content .admonition-tip       { --adm-accent: #347d39; --adm-bg: rgba(52, 125, 57, 0.07); }
-.post-content .admonition-important { --adm-accent: #8256d0; --adm-bg: rgba(130, 86, 208, 0.07); }
-.post-content .admonition-warning   { --adm-accent: #966600; --adm-bg: rgba(150, 102, 0, 0.07); }
-.post-content .admonition-caution   { --adm-accent: #c93c37; --adm-bg: rgba(201, 60, 55, 0.07); }
+.post-content .admonition-important { --adm-accent: #8054cf; --adm-bg: rgba(130, 86, 208, 0.07); }
+.post-content .admonition-warning   { --adm-accent: #946400; --adm-bg: rgba(150, 102, 0, 0.07); }
+.post-content .admonition-caution   { --adm-accent: #c63a36; --adm-bg: rgba(201, 60, 55, 0.07); }
 
 /* Dark mode. NOTE: switched from `body.dark` to `:root[data-theme="dark"]` to
    match the actual theme-toggle attribute (same selector as newsletter.css and
    reading.css). The old `body.dark` rules never applied. */
 :root[data-theme="dark"] .post-content .admonition-note      { --adm-accent: #4c8dff; --adm-bg: rgba(76, 141, 255, 0.10); }
 :root[data-theme="dark"] .post-content .admonition-tip       { --adm-accent: #57ab5a; --adm-bg: rgba(87, 171, 90, 0.10); }
-:root[data-theme="dark"] .post-content .admonition-important { --adm-accent: #986ee2; --adm-bg: rgba(152, 110, 226, 0.10); }
+:root[data-theme="dark"] .post-content .admonition-important { --adm-accent: #9d75e3; --adm-bg: rgba(152, 110, 226, 0.10); }
 :root[data-theme="dark"] .post-content .admonition-warning   { --adm-accent: #c69026; --adm-bg: rgba(198, 144, 38, 0.10); }
-:root[data-theme="dark"] .post-content .admonition-caution   { --adm-accent: #e5534b; --adm-bg: rgba(229, 83, 75, 0.10); }
+:root[data-theme="dark"] .post-content .admonition-caution   { --adm-accent: #e65b53; --adm-bg: rgba(229, 83, 75, 0.10); }
 .post-content .admonition-title {
   display: flex;
   align-items: center;
@@ -38,3 +48,10 @@
 }
 .post-content .admonition-title .admonition-icon { flex: 0 0 auto; }
 .post-content .admonition-content > :last-child { margin-bottom: 0; }
+
+/* Links use --accent-ink (readability.css), as the TL;DR box does. The light
+   --accent was 4.44-4.48:1 on the tints and 4.42:1 on an inline-code chip
+   inside a link; --accent-ink is 6.2:1 or better on both. In the dark theme
+   --accent-ink is --accent, so dark links do not change. Out-specifies
+   reading.css's `.post-content a`, which loads later. */
+.post-content .admonition a { color: var(--accent-ink); }
