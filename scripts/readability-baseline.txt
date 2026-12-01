@@ -28,4 +28,3 @@ content/posts/mentorship-in-open-source-part-2-mentee-playbook.md
 content/posts/mentorship-in-open-source-part-3-stewardship.md
 content/posts/otel-unplugged-eu-2026.md
 content/posts/second-brain-system.md
-content/posts/stop-putting-api-keys-in-shell-config.md

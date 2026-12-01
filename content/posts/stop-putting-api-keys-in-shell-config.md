@@ -1,6 +1,11 @@
 ---
 title: "Stop Putting API Keys in Your Shell Config"
 description: "The agentic coding boom has developers pasting API keys into .zshrc in plaintext. Use the 1Password CLI to manage secrets properly in five minutes."
+tldr:
+  - "Plain-text API keys in `.zshrc` leak through shell history, backups, screen shares and scrollback, and they have billing attached."
+  - "The 1Password CLI fixes it in about five minutes: store each key, replace every `export` value with `op read`, then rotate the old keys."
+  - "A zsh `preexec` hook loads each key only when a command that needs it runs, so new terminals open without a biometric prompt."
+  - "Hardcoded keys in MCP server configs are the same mistake in a newer file, and the `op` CLI works there too."
 date: 2026-02-12T00:00:00Z
 publishDate: 2026-02-12T00:00:00Z
 categories:
