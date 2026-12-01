@@ -121,6 +121,35 @@
   }
 }
 
+/* The pen moves. As a marked phrase scrolls into view, its stroke is drawn
+   left to right and is complete by the time the phrase is fully on screen,
+   so a marker at rest is always whole. It follows the reader's scrolling,
+   not a timer: nothing moves unless the reader scrolls, and scrolling back
+   simply shows it drawn. Off under reduced motion; where view timelines are
+   unsupported the stroke is just there. TL;DR markers are not animated: the
+   box sits at the top of the post, usually on screen from the start. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .post-content.md-content mark {
+      animation-name: marker-draw;
+      animation-duration: auto;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    @keyframes marker-draw {
+      from {
+        background-size: 0% 80%;
+      }
+      to {
+        background-size: 100% 80%;
+      }
+    }
+  }
+}
+
 /* A highlight inside a link ([==x==](url)): the mark's ink replaces the link
    colour, and the link's own underline is drawn in --accent-soft, 1.19:1
    (light) and 1.36:1 (dark) on the mark wash. The mark draws its own
