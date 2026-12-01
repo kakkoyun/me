@@ -18,7 +18,6 @@
 #
 # Seeded on 2026-11-29 with exactly the posts that had a would-be error then.
 content/posts/fantastic-symbols-and-where-to-find-them-part-2.md
-content/posts/fantastic-symbols-and-where-to-find-them.md
 content/posts/fosdem-2026-auto-instrumenting-go.md
 content/posts/fosdem-2026-measuring-software-performance.md
 content/posts/fosdem-2026.md
