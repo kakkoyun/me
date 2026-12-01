@@ -31,11 +31,27 @@ fm_has() {
 
 # fm_get <file> <key> — first value of a top-level scalar key, unquoted.
 # Empty output (exit 0) when the key is absent; callers must handle that.
+#
+# A trailing YAML comment is not part of the value: `showToc: true # long post`
+# is true, and `promotedAt:  # ledger` has no inline value. YAML starts a
+# comment at a # that follows whitespace, except inside quotes, so a quoted
+# value keeps its # (`title: "C# is #1"`) and only what follows the closing
+# quote is dropped. A value with no closing quote on this line (it continues
+# on the next) is returned as before. Flow collections (`[a, b]`, `{a: b}`) are
+# not scalars and come back exactly as written.
 fm_get() {
-  local line
+  local line val
   line=$(fm_block "$1" | grep -m1 "^$2:" || true)
   [ -z "$line" ] && return 0
-  printf '%s\n' "$line" | sed "s/^$2:[[:space:]]*//" | tr -d '"' | sed "s/^'//; s/'$//"
+  val=$(printf '%s\n' "$line" | sed "s/^$2:[[:space:]]*//")
+  case "$val" in
+    \"*) val=$(printf '%s\n' "$val" | sed -E 's/^("([^"\\]|\\.)*")[[:space:]]*(#.*)?$/\1/') ;;
+    \'*) val=$(printf '%s\n' "$val" | sed -E "s/^('([^']|'')*')[[:space:]]*(#.*)?\$/\1/") ;;
+    \[* | \{*) ;;
+    \#*) val="" ;;
+    *) val=$(printf '%s\n' "$val" | sed -E 's/[[:space:]]+#.*$//') ;;
+  esac
+  printf '%s\n' "$val" | tr -d '"' | sed "s/^'//; s/'$//"
 }
 
 # fm_list <file> <key> — items of a top-level block list, one per line:

@@ -350,6 +350,27 @@ EOF
   check "$POSTS/toc.md"
   expect_no "RD004: showToc: true satisfies it" "RD004"
 
+  # toc_case <name> <expect: yes|no> <showToc line> — yes means RD004 is satisfied.
+  toc_case() {
+    reset
+    {
+      printf '%s\n' '---' 'title: "T"' "$3" 'tldr:' '  - Takeaway.' '---' ''
+      long_body 16
+    } >"$POSTS/toc.md"
+    check "$POSTS/toc.md"
+    if [ "$2" = yes ]; then
+      expect_no "RD004: $1 satisfies it" "RD004"
+    else
+      expect_out "RD004: $1 does not satisfy it" "warning RD004"
+    fi
+  }
+  toc_case "showToc: true with a trailing comment" yes 'showToc: true # long post'
+  toc_case "showToc: true with a tab before the comment" yes $'showToc: true\t# long post'
+  toc_case "a quoted \"true\" with a trailing comment" yes 'showToc: "true"   # quoted'
+  toc_case "showToc: false with a comment saying true" no 'showToc: false # true'
+  toc_case "a quoted string holding a hash" no 'showToc: "true # not a comment"'
+  toc_case "a key with only a comment" no 'showToc:   # true'
+
   reset
   {
     printf '%s\n' '---' 'title: "T"' 'tldr:' '  - Takeaway.' '---' '' '## One' ''
@@ -927,6 +948,37 @@ EOF
   expect_out "path: ...so the CWD's same-named file is not the one checked" "content/posts/rel.md:7: error RD001"
 }
 
+# --- fm_get, which the checker reads showToc with ----------------------------
+# scripts/lib/frontmatter.sh has no suite of its own; its callers' suites cover
+# the shapes they read. These pin the trailing-comment handling: a comment is
+# not part of a scalar, and a # inside a quoted scalar is not a comment.
+frontmatter_suite() {
+  echo "── frontmatter fm_get (trailing comments) ──────────────"
+  # shellcheck source=scripts/lib/frontmatter.sh
+  source "$SCRIPT_DIR/lib/frontmatter.sh"
+  local f="$TMP/fm.md"
+
+  # fm_case <name> <frontmatter line> <expected fm_get value of key k>
+  fm_case() {
+    local got
+    printf '%s\n' '---' "$2" '---' '' 'Body.' >"$f"
+    got="$(fm_get "$f" k)"
+    if [ "$got" = "$3" ]; then pass "fm_get: $1"; else fail "fm_get: $1" "expected [$3], got [$got]"; fi
+  }
+  fm_case "a plain scalar" 'k: true' 'true'
+  fm_case "a trailing comment is dropped" 'k: true # note' 'true'
+  fm_case "...after a tab too" $'k: 2026-11-01T00:00:00Z\t# scheduled' '2026-11-01T00:00:00Z'
+  fm_case "a key with only a comment is empty" 'k:   # ledger' ''
+  fm_case "a # inside a word is kept" 'k: C#' 'C#'
+  fm_case "a # after a slash is kept" 'k: https://e.com/#frag' 'https://e.com/#frag'
+  fm_case "a double-quoted # is kept" 'k: "C# is #1"' 'C# is #1'
+  fm_case "...and a comment after the quotes is dropped" 'k: "C# is #1"  # title' 'C# is #1'
+  fm_case "a single-quoted # is kept" "k: 'C# is #1' # title" 'C# is #1'
+  fm_case "an escaped quote does not end a double-quoted value" 'k: "say \"#1\" now" # c' 'say \#1\ now'
+  fm_case "an unterminated quoted value keeps its hash" 'k: "first line # still text' 'first line # still text'
+  fm_case "a flow list is returned as written" 'k: [a, b] # c' '[a, b] # c'
+}
+
 # --- awk-independent cases ---------------------------------------------------
 config_suite() {
   echo "── check-readability (config and doc) ──────────────────"
@@ -985,6 +1037,7 @@ for candidate in awk mawk gawk original-awk nawk "busybox awk"; do
 done
 
 config_suite
+frontmatter_suite
 path_suite
 for CUR_AWK in "${AWKS[@]}"; do
   suite
