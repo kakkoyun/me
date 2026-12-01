@@ -23,7 +23,6 @@ content/posts/fosdem-2026-auto-instrumenting-go.md
 content/posts/fosdem-2026-measuring-software-performance.md
 content/posts/fosdem-2026.md
 content/posts/hooking-into-the-go-toolchain.md
-content/posts/making-drone-builds-10-times-faster.md
 content/posts/mentorship-in-open-source-part-2-mentee-playbook.md
 content/posts/mentorship-in-open-source-part-3-stewardship.md
 content/posts/otel-unplugged-eu-2026.md
