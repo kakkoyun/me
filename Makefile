@@ -16,9 +16,9 @@ HUGO_VERSION := $(shell sed -n 's/^hugo-extended *= *"\([^"]*\)".*/\1/p' mise.to
 # up front; see the require-mise target for the one-time mise install.
 MISE := mise exec --
 # Hugo is wrapped like every other tool: a bare `hugo` would resolve to
-# whatever happens to be on PATH (a brew build, possibly the non-extended
-# binary) while check-hugo asserts the mise pin — the exact drift the
-# check exists to stop.
+# whatever happens to be on PATH (a brew build at another version, possibly
+# one without WebP) while check-hugo asserts the mise pin — the exact drift
+# the check exists to stop.
 HUGO := $(MISE) hugo
 
 .PHONY: fmt fmt-check
@@ -232,20 +232,26 @@ update-version: require-mise
 	echo "  - mise.toml"; \
 	echo "  - netlify.toml (all contexts)"
 
-# Ensure Hugo is present, pinned, the EXTENDED build, and mirrored into
+# Ensure Hugo is present, pinned, able to encode WebP, and mirrored into
 # netlify.toml.
 #
-# Extended is non-negotiable: standard Hugo has no WebP or libsass, so image
-# processing differs from CI and Netlify and scripts/check-image-sizes.sh can
-# pass on one and fail on the other. mise installs hugo-extended at the
+# WebP is non-negotiable: functions/responsive-image.html emits a WebP srcset
+# for every content image, so a Hugo that cannot encode WebP fails the build.
+# The check asks `hugo env` for that capability rather than grepping for an
+# edition name: it lists github.com/webmproject/libwebp in every build that
+# can encode WebP (the CGO extended build before v0.153.0, every build since
+# v0.153.0 moved libwebp to WASM) and in none that cannot. v0.170.0 removed
+# the extended edition along with LibSass, which this site never used, so
+# `hugo version` no longer says "+extended"; the hugo_extended archives mise
+# fetches are now aliases of the one standard build. mise installs it at the
 # mise.toml pin. netlify.toml must mirror that pin in all three contexts
 # (production, deploy-preview, branch-deploy) because Netlify builds with its
 # own Hugo — Renovate updates both files in one PR; this check catches drift.
 check-hugo: require-mise submodules
 	@$(MISE) hugo version | awk '{print "✅ Hugo OK: " $$1, $$2}'; \
-	$(MISE) hugo version | grep -q extended || { echo "❌ Hugo is not the extended build"; exit 1; }; \
+	$(MISE) hugo env | grep -qF 'github.com/webmproject/libwebp=' || { echo "❌ Hugo cannot encode WebP: hugo env lists no libwebp"; echo "   Run: mise install"; exit 1; }; \
 	pin="$$(sed -n 's/^hugo-extended *= *"\([^"]*\)".*/\1/p' mise.toml)"; \
-	[ "$$pin" = "$$(mise exec -- hugo version | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 | tr -d v)" ] || { echo "❌ Hugo version mismatch: mise.toml=$$pin but installed=$$(mise exec -- hugo version | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 | tr -d v)"; echo "   Run: mise install"; exit 1; }; \
+	[ "$$pin" = "$$($(MISE) hugo version | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 | tr -d v)" ] || { echo "❌ Hugo version mismatch: mise.toml=$$pin but installed=$$($(MISE) hugo version | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1 | tr -d v)"; echo "   Run: mise install"; exit 1; }; \
 	total="$$(grep -c 'HUGO_VERSION' netlify.toml || true)"; \
 	matched="$$(grep -cF 'HUGO_VERSION = "'"$$pin"'"' netlify.toml || true)"; \
 	[ "$$total" != "0" ] && [ "$$total" = "$$matched" ] || { echo "❌ netlify.toml must mirror the pin $$pin in every HUGO_VERSION context ($$matched/$$total lines match)"; echo "   Run: make update-version"; exit 1; }; \
