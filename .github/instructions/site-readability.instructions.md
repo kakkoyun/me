@@ -27,8 +27,9 @@ when a change breaks one.
 - Every `<img>` carries `width` and `height`. Content images go through
   `layouts/partials/functions/responsive-image.html`; don't add another image
   path. The build fails on an unsized image.
-- Motion honours `prefers-reduced-motion: reduce`. A new animation,
-  transition or auto-advance needs a reduced-motion rule that turns it off.
+- Motion honours `prefers-reduced-motion: reduce`. A new animation or
+  transition needs a reduced-motion rule that turns it off. Nothing advances
+  on a timer: no auto-advancing carousels or rotating content (WCAG 2.2.2).
 - Body text stays left-aligned with a ragged right edge: no
   `text-align: justify` and no `hyphens: auto` on the article body.
 - `config.yaml` keeps goldmark's `mark` extension, which renders `==text==`

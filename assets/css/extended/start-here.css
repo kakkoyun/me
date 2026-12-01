@@ -1,6 +1,6 @@
 /* "Start Here" homepage cards.
-   Curated reading paths (Go, eBPF, open source) in a self-advancing
-   carousel, rendered by layouts/partials/start-here.html from
+   Curated reading paths (Go, eBPF, open source) in a carousel the reader
+   moves (it never advances on its own), rendered by layouts/partials/start-here.html from
    site.Params.startHere (config.yaml) and placed between the compacted
    Recent Issues / Recent Notes columns and the Recent Posts list.
 
@@ -13,8 +13,8 @@
    - Every link is underlined with a non-colour distinction, matching
      .recent-issues-container in newsletter.css — Lighthouse's
      link-in-text-block audit fails on colour-only links.
-   - JS is one small inline block (auto-advance + dot sync, ~30 lines);
-     CSS scroll-snap carries the movement. See the partial.
+   - JS is one small inline block (arrow, dot and key controls + dot sync,
+     ~20 lines); CSS scroll-snap carries the movement. See the partial.
 */
 
 .start-here .page-header {
