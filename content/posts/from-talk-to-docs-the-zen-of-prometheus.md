@@ -37,7 +37,7 @@ I thought it would live the typical conference-talk life: watched a few times, c
 
 It didn't get forgotten. Other people kept linking to it and kept finding it useful — and now it has [a home in the official Prometheus docs](https://prometheus.io/docs/practices/the_zen/).
 
-That word, *home*, is the one that keeps coming back to me. A talk is a moment. A docs page is a place. When something moves from the first into the second, it stops being *Kemal's slides from a 2020 PromCon* and becomes something a newcomer reads on day one without ever needing to know who wrote it. That is exactly what I would have wanted, and I'm not sure I would have had the nerve to ask for it.
+That word, ==home==, is the one that keeps coming back to me. A talk is a moment. A docs page is a place. When something moves from the first into the second, it stops being *Kemal's slides from a 2020 PromCon* and becomes something a newcomer reads on day one without ever needing to know who wrote it. That is exactly what I would have wanted, and I'm not sure I would have had the nerve to ask for it.
 
 I won't reproduce the principles here. They live on the official page now, and that's where they should be read, alongside the rest of the practices, maintained by people whose role is to keep them honest as the project evolves.
 

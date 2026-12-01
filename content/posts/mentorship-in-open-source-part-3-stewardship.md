@@ -34,7 +34,7 @@ The frame I'm borrowing comes from a piece my colleagues at Bloomberg published 
 
 ## From dependency management to stewardship
 
-Most companies use open source the same way they use electricity. {{< sidenote side="alternate" >}}You don't think about the grid until the lights go out.{{< /sidenote >}} You depend on it, you patch when it breaks, you grumble when an upgrade is painful, you upstream a fix when you absolutely have to. That's *dependency management*: a relationship in which the project is something you consume.
+Most companies use open source the same way they use electricity. {{< sidenote side="alternate" >}}You don't think about the grid until the lights go out.{{< /sidenote >}} You depend on it, you patch when it breaks, you grumble when an upgrade is painful, you upstream a fix when you absolutely have to. That's ==dependency management==: a relationship in which the project is something you consume.
 
 Stewardship is the opposite stance. You don't just consume the project; you take responsibility for the version of it that exists ten years from now. You pay for that version not just with code but with **time spent growing the people who will maintain it**. {{< sidenote >}}This is the part most "open-source strategy" decks omit. Code contributions are the easy half.{{< /sidenote >}}
 

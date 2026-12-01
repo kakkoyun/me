@@ -31,6 +31,7 @@ make buffer-update      # Pull latest buffer-cli submodule
 make humanizer-update   # Pull latest humanizer skill submodule
 make vale-sync          # Fetch third-party Vale style packages (proselint, write-good)
 make vale               # Run Vale prose linter on content/
+make provenance         # AI-provenance gate: C2PA markers on images (+ text watermarks, if enabled)
 make test               # Script unit tests + CMS field and frontmatter checks + agent-doc drift guards
 make fmt                # Format shell scripts with shfmt (style from .editorconfig)
 make fmt-check          # Fail if any shell script is unformatted
@@ -110,7 +111,7 @@ actions read their version straight out of mise.toml.
 - `layouts/partials/functions/link-index.html` -- Site-wide internal-link index built by scanning `.RawContent` (markdown links + reference definitions). **Contract: call only as `partialCached "functions/link-index.html" site`** — never with variant args, never as plain `partial`. Deliberately NOT a render hook, so rendered HTML/feeds stay byte-identical to stock output
 - `layouts/partials/page-links.html` -- "Links to / Linked from" nav on posts/talks/newsletter singles, fed by the link index
 - `layouts/partials/tldr.html` -- TL;DR box from the optional `tldr` front matter list, rendered by `single.html` after the series nav and before the ToC. An `<aside>` named by a non-heading `<p>` label, so it stays out of the ToC; each item goes through `RenderString` (inline markdown)
-- `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: `<mark>` and `<strong>` colours, upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
+- `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: the highlighter marker (`<mark>`) and accent bold (`<strong>`), upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
 - `layouts/_default/graph.html` + `layouts/_default/graph.json.json` -- `/graph/` content-graph page and its JSON endpoint (`/graph/index.json`); rendering via dependency-free canvas force sim in `assets/js/graph.js` (~5.5 KB minified, loads only on that page; wheel/pinch zoom, background-drag pan, keyboard-accessible view controls)
 - `layouts/robots.txt` -- Explicitly welcomes AI crawlers, references `llms.txt`
 - `layouts/partials/start-here.html` -- Homepage "Start Here" cards (Go, eBPF, open source) as a self-advancing scroll-snap carousel (inline JS ~30 lines: auto-advance pauses on hover/focus/interaction, honors `prefers-reduced-motion`; controls are buttons, never anchors, so the page never scrolls; without JS the first card renders static), driven by `params.startHere` in `config.yaml`; see Homepage Curation below
@@ -177,6 +178,8 @@ promote: false                # optional; skip social-media promotion (defaults 
 promotedAt:                   # written by automation, never by hand — the promotion ledger
   - 2026-02-13T06:03:00Z
 substack: false               # optional; exclude from the Substack syndication feed (included when omitted)
+aiAssisted:                   # optional; disclose AI involvement (free-form: draft, research, images…)
+  - draft
 ---
 ```
 
@@ -189,6 +192,7 @@ substack: false               # optional; exclude from the Substack syndication 
 - Set `promote: false` to publish a post but opt it out of both social-media promotion paths: the Claude+Buffer workflow (`scripts/find-promotable-posts.sh`) and the `/feed.xml` promotion feed
 - `promotedAt` is the promotion ledger, appended by `scripts/record-promotion.sh` after each successful run and read back by `find-promotable-posts.sh` to avoid re-promoting. Do not edit it by hand; deleting an entry re-promotes the post on the next cron, which is occasionally what you want
 - `date` may be earlier than `publishDate` — writing over months and publishing later is the normal shape. Nothing in the publishing or promotion pipeline reads `date`, so there is no need to bump it before merging. It does still drive list/archive **ordering** and, on a post where the two differ, the single-post page shows both ("Written … · Published …", see `layouts/partials/post_meta_single.html`)
+- `aiAssisted` is the AI-disclosure field `scripts/check-ai-provenance.sh` reads. When the text-watermark half of that check is enabled, a post with a watermark hit passes if it declares **at least one item** here and fails otherwise — `aiAssisted: false`, `aiAssisted: []` and a bare `aiAssisted:` are not disclosure. Items are free-form (`draft`, `research`, `images`, `translation`); absence of the key means "nothing to disclose". See [docs/ai-provenance.md](docs/ai-provenance.md)
 - Set `substack: false` to publish a post but exclude it from the Substack syndication feed (`/substack.xml`, see [docs/substack-syndication.md](docs/substack-syndication.md))
 - `tldr` is an optional list of 1-5 items, each one short sentence (the limit counts items, not sentences), inline markdown allowed. `layouts/partials/tldr.html` renders it as a TL;DR box between the series nav and the ToC, and `single.md` puts it at the top of the `index.md` alternate; absent or empty renders nothing. Quote an item that starts with `*`, `[` or a backtick, since YAML reads those as syntax
 - Any new frontmatter key must also be declared in `static/admin/config.yml` (as `widget: hidden` at minimum). Sveltia CMS only serializes fields it knows about, so an undeclared key is dropped the next time that post is saved through the editor. `scripts/check-cms-fields.sh` fails `make test` if you forget (see [docs/sveltia-cms.md](docs/sveltia-cms.md))
@@ -281,7 +285,7 @@ GitHub-style alert blockquotes render as tinted admonition boxes with icons (typ
 
 Rendered by `layouts/_default/_markup/render-blockquote.html`, styled in `assets/css/extended/admonitions.css` (light + dark). Regular blockquotes are unaffected. The raw syntax degrades gracefully on GitHub and in the `/index.md` markdown alternates.
 
-- `==text==` highlights a phrase: goldmark's mark extension (`config.yaml`) renders it as `<mark>`, styled in `assets/css/extended/readability.css`. Keep it for the one line a skimming reader must not miss; like the alert syntax, it stays raw in the `/index.md` alternates.
+- `==text==` is the **marker**: goldmark's mark extension (`config.yaml`) renders it as `<mark>`, and `assets/css/extended/readability.css` draws it as a highlighter-pen stroke in the accent amber (a peach wash on light, deep amber on dark), sweeping in left to right as it scrolls into view unless the reader prefers reduced motion. Use it for the keyword or sentence a reader should remember, at most one per paragraph. **Bold** uses the same accent at text strength. *Italic* keeps its other jobs and is not a marker: stress on an ordinary word, titles of works, quotations, editorial notes, variables. Like the alert syntax, `==` stays raw in the `/index.md` alternates.
 
 ### Talk Frontmatter
 
@@ -366,6 +370,63 @@ The rules, at their defaults:
 
 **Stacked PRs get reduced CI.** `build.yml`, `lint.yml` and `links.yml` run on pull requests only when the base is `master` (`branches: [master]`). A PR stacked on another branch gets just the workflows without that filter, such as `readability.yml` and `prose.yml`, until it is retargeted to `master`. Run `make check` and `make production && make verify` locally before trusting a stacked PR's checks.
 
+## AI Provenance
+
+`scripts/check-ai-provenance.sh` blocks undisclosed AI-generated content. Unlike
+the prose defenses above, this one **is** blocking: it runs in `make test` (so in
+`lint.yml`) and on its own via `make provenance`. Full reasoning in
+[docs/ai-provenance.md](docs/ai-provenance.md).
+
+- **Images are enforced.** Generative tools sign their output with a C2PA
+  manifest carrying an IPTC `digitalSourceType` of `trainedAlgorithmicMedia`.
+  That is cryptographic, offline and key-free, so the check byte-scans image
+  sources for it (CBOR stores text verbatim inside JUMBF, so no parser is
+  needed; `c2patool` is preferred when on `PATH` but deliberately not pinned in
+  `mise.toml`). The escape hatch is
+  `scripts/ai-provenance-allowlist.txt`, for a generated image that is the
+  *subject* of a post rather than decoration.
+- **Four `digitalSourceType` values count, and they do not share a suffix** —
+  `trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`,
+  `compositeSynthetic` and `algorithmicMedia`. Do not infer the set from a
+  naming pattern; read the live vocabulary with
+  `curl 'https://cv.iptc.org/newscodes/digitalsourcetype/?format=json'`. The
+  check shipped matching only the `algorithmicMedia` suffix and let
+  `compositeSynthetic` (a GenAI composite) through. `algorithmicallyEnhanced`
+  (denoise on a real capture) and bare `composite` ("may or may not be
+  generative AI") are excluded on purpose.
+- **It scans sources, not `public/`.** Hugo's image processing strips metadata,
+  so a manifest in `static/uploads/` leaves no trace in the build. A check
+  pointed at the build output would pass everything.
+- **Text watermarks are a dormant seam, not a detector.** Claude watermarks its
+  text, but detection is key-gated: Anthropic's API is private-preview and
+  scoped to EU-mandated regulators and compliance-obligated enterprises, and
+  SynthID only reads Google's own output (its public portal has no API and does
+  not cover Claude). Nothing at any price reads Claude's text watermark from CI.
+  So the check delegates to `WATERMARK_DETECT_CMD`
+  (called as `CMD <file>`; exit 0 clean, 10 watermarked, anything else a failure)
+  and skips cleanly when unset. **Do not hardcode a guessed endpoint** — no
+  vendor has published a shape to code against, and Anthropic's own API
+  documentation path 404s. Re-checked 2026-11-30; `docs/ai-provenance.md` says
+  what to re-verify and when that claim expires.
+- **Anthropic's free [Claude Content Checker](https://claude.com/check-content)**
+  reads C2PA Content Credentials on a single **file** — handy for settling an
+  argument about one image, and confirmation that the image half of this gate
+  targets a real signal. It is not a text-watermark checker.
+- **Disclosure, not abstinence.** A watermark hit on a post declaring at least
+  one `aiAssisted` item passes. Claude legitimately drafts here
+  (`blogmentation`, `the-unwind`, `/capture`), so a gate that fired on the
+  intended workflow would just get switched off.
+- **Two known gaps in the image half, both left open on purpose:** remote
+  images (fetched at build time by `responsive-image.html`) are not scanned,
+  and an asset carrying an *external* manifest reference rather than an
+  embedded one reads as `clean`. Closing either needs a network fetch inside
+  `make test`, and every other suite in `scripts/` is offline by design. Keep
+  gated images local, in `static/uploads/`.
+- **Heuristic classifiers are deliberately not wired in.** Their false-positive
+  rates are fine now, but ~13% of AI text evades them once it imitates a
+  specific author's voice — which is what `kemal-voice` is for. The blind spot
+  is this repo's actual risk case.
+
 ## CI/CD
 
 GitHub Actions workflows:
@@ -379,7 +440,7 @@ GitHub Actions workflows:
 - **`main.yml`** -- Daily cron updates `content/notes/_index.md` from Obsidian Publish RSS feed. Do not hand-edit the area between `<!-- NOTE-LIST:START -->` comment tags. It does **not** push to master: `skip_commit: true` plus a branch → PR → squash-merge step, so the `master` ruleset needs no bypass actor. Before merging, the workflow waits for the PR's checks to finish: the ruleset has required CodeQL code-scanning results since its Oct 2026 edit, and a merge attempted while the analysis is still pending is refused with "the base branch policy prohibits the merge" — that refusal left one duplicate open PR per day through November 2026 until the wait was added. A run also closes any `automation/notes-*` PR an earlier failed run left open, so failures self-clean instead of piling up. `enable_keepalive: false` is also deliberate — it defaults to **on** and makes a dummy commit straight to the default branch every ~50 days, a push that appears nowhere in the workflow file.
 - **`deploy-scheduled.yml`** -- Daily cron at `00:10 UTC` (+ manual `workflow_dispatch`) that POSTs the Netlify build hook so **future-dated posts go live on their publish day**. The production build omits `--buildFuture` (see `netlify.toml`), so a post merged ahead of its `publishDate` stays hidden until a build runs at/after that date; a push to master only rebuilds when something is pushed, so this cron is what flips scheduled posts visible. A pre-flight `check` job runs `scripts/posts-publishing-today.sh` and skips the Netlify hook entirely when nothing is due, so the cron only consumes a build minute on a publishing day; `workflow_dispatch` bypasses the gate (the human pressing it has already decided). After triggering the build it verifies a *today-dated* post actually went live (same `scripts/posts-publishing-today.sh` + `scripts/check-post-live.sh`) rather than blindly sleeping — Netlify's atomic deploys keep the homepage at 200 off the old build, so reachability alone wouldn't prove freshness. Needs the `NETLIFY_BUILD_HOOK_URL` secret. Use the manual dispatch as a "publish now" button. **This is the publishing mechanism — promotion (below) no longer rebuilds.**
 - **`lint.yml`** -- shfmt, ShellCheck, and actionlint, all at the versions pinned in
-  `mise.toml` and installed per-job by `jdx/mise-action`, plus `make test` (which includes `scripts/test-check-image-sizes.sh`). Each job asserts the resolved tool version matches the mise pin, so a runner-preinstalled tool shadowing the pin fails loudly. ShellCheck and actionlint emit native GitHub annotations, so findings still appear inline on the PR diff without an action wrapper choosing the binary. The ShellCheck job takes its file list from `make print-shell-files`, i.e. the Makefile's own `SHELL_FILES`; the previous reviewdog step globbed `scripts/*.sh`, so a shell script anywhere else was linted locally but not in CI. Any finding fails the job, matching `make lint`. `make test` includes `scripts/check-admin-csp.sh`, which fails if `static/admin/index.html` is edited without recomputing the inline-script sha256 hashes pinned in the `/admin/*` CSP. It also runs `scripts/test-agent-docs.sh`, the drift guards for the agent and reviewer guidance (see Readability under Prose Quality).
+  `mise.toml` and installed per-job by `jdx/mise-action`, plus `make test` (which includes `scripts/test-check-image-sizes.sh`). Each job asserts the resolved tool version matches the mise pin, so a runner-preinstalled tool shadowing the pin fails loudly. ShellCheck and actionlint emit native GitHub annotations, so findings still appear inline on the PR diff without an action wrapper choosing the binary. The ShellCheck job takes its file list from `make print-shell-files`, i.e. the Makefile's own `SHELL_FILES`; the previous reviewdog step globbed `scripts/*.sh`, so a shell script anywhere else was linted locally but not in CI. Any finding fails the job, matching `make lint`. `make test` includes `scripts/check-admin-csp.sh`, which fails if `static/admin/index.html` is edited without recomputing the inline-script sha256 hashes pinned in the `/admin/*` CSP, and `scripts/check-ai-provenance.sh`, which fails on any image whose C2PA Content Credentials say it was AI-generated (see AI Provenance above). **The `Script tests` job is what makes the provenance gate blocking** — and only while `Script tests` is a required status check in the `master` ruleset. Require that exact name: `lint.yml` is *named* Lint but emits no check called `lint`, so requiring `lint` would wait forever. Before enabling it, note that the automation PRs (daily notes, promotion ledger) are opened with `GITHUB_TOKEN`, which suppresses workflow events — so the required check never runs on them and they become unmergeable. See [docs/ai-provenance.md](docs/ai-provenance.md). It also runs `scripts/test-agent-docs.sh`, the drift guards for the agent and reviewer guidance (see Readability under Prose Quality).
 - **`prose.yml`** -- Vale prose lint on `content/**/*.md` PRs. Advisory (does not block). Auto-fires on content paths.
 - **`readability.yml`** -- Readability gate (`scripts/check-readability.sh`, standard in `docs/readability.md`) on PRs and `master` pushes touching `content/posts/**` or the gate itself. **Blocking**, unlike the other prose checks: it counts words against fixed thresholds, so a finding is reproducible with `make readability`. Grandfathered posts (`scripts/readability-baseline.txt`) only warn; a baselined post that becomes clean fails until its line is removed (the ratchet). Emits annotations and a per-post metrics table in the run summary. Bash and awk only, no mise.
 - **`prose-review.yml`** -- Claude prose review. Label-triggered only (apply `prose-review` to fire). Reads `REVIEW.md` and the `kemal-voice` skill. Advisory.

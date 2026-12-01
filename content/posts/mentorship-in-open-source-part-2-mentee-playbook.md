@@ -98,7 +98,7 @@ One more thing worth flagging, now that the agentic coding tools are everywhere:
 If you're not yet at proposal stage and just want to do *something*, start here.
 
 1. **Pick the project before the program.** Find a CNCF or Go project whose docs you've actually read for fun. Whose maintainers you've watched on a podcast or at a meet-up. {{< sidenote >}}If no project meets that bar yet, your first task is to find one. Start with the [CNCF Landscape](https://landscape.cncf.io/) and look at which projects are listed in the current LFX, GSoC, or Outreachy cohorts. That tells you who is actively running mentorships. Even better: some of the best applicants I've seen reached out to a project they loved and asked the maintainers whether they'd consider running a cohort. Brilliant move, every time.{{< /sidenote >}} Programs are the scaffolding. The project is the building.
-2. **Read the issue tracker for an hour.** Not to pick an issue; to understand the *vocabulary*. What does "OBI" mean to this project? What's a "sidecar" here? Who's `@nickname` and why do they have opinions?
+2. **Read the issue tracker for an hour.** Not to pick an issue; to understand the ==vocabulary==. What does "OBI" mean to this project? What's a "sidecar" here? Who's `@nickname` and why do they have opinions?
 3. **Find a "good first issue" or a `help-wanted` that hasn't been touched in a few weeks.** If it's been claimed and abandoned, comment asking if you can pick it up. If it's untouched, comment with your understanding of the problem and a sketch of an approach *before* you write code.
 4. **Submit a small, working PR.** Tests included. Description that explains the *why*, not the *what*. Ask for review explicitly.
 5. **Stay in the thread.** This is the most under-rated step. Half of first-time contributors disappear after their PR gets review comments. The half that stay through one round of revisions become contributors.
@@ -109,7 +109,7 @@ I've watched these patterns play out across cohorts. They're easy traps, not cha
 
 ### 1. Picking a project you're not actually curious about
 
-The single best predictor of whether a mentee finishes their project is whether they *want to use the thing they're building*. If your project is "add a feature to a database I've never touched," you will run out of motivation by week 6. If your project is "make this tool I rely on do the thing I keep wishing it did," you will finish.
+The single best predictor of whether a mentee finishes their project is whether they ==want to use the thing they're building==. If your project is "add a feature to a database I've never touched," you will run out of motivation by week 6. If your project is "make this tool I rely on do the thing I keep wishing it did," you will finish.
 
 ### 2. Scoping too big
 

@@ -50,7 +50,11 @@ fm_get() {
 # as empty and silently look like "never promoted".
 fm_list() {
   fm_block "$1" | awk -v key="$2" '
-    $0 ~ "^" key ":[[:space:]]*$" { inlist = 1; next }
+    # A trailing YAML comment on the list key is still a list key. Without the
+    # optional (#.*)? the documented frontmatter example in CLAUDE.md — which
+    # annotates every key inline — parsed as no list at all, so a post copied
+    # from it read as having no items.
+    $0 ~ "^" key ":[[:space:]]*(#.*)?$" { inlist = 1; next }
     inlist && /^[[:space:]]+-[[:space:]]*/ {
       sub(/^[[:space:]]+-[[:space:]]*/, "")
       gsub(/^["'"'"']|["'"'"']$/, "")
