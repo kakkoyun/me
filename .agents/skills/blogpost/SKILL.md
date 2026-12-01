@@ -111,7 +111,7 @@ Captures a topic or idea and scaffolds a complete Hugo blog post draft with fron
    - Draft each section based on the outline and any Obsidian notes
    - Include code snippets where relevant
    - Follow `.agents/skills/kemal-voice/SKILL.md` and the story playbook: "we" for the journey, every code block introduced and explained, sources linked inline, a few whimsical asides
-   - Shape it for skimming readers (`.agents/skills/kemal-voice/references/readable-structure.md`): the point first in every paragraph, a new paragraph where the idea turns, at most one `==mark==` per section
+   - Shape it for skimming readers (`.agents/skills/kemal-voice/references/readable-structure.md`): the point first in every paragraph, a new paragraph where the idea turns, at most one `==mark==` (the marker) per paragraph and sparingly, italic only for stress, titles, quotes and notes
 
    If no, leave the outline with placeholder comments for each section.
 

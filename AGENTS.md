@@ -107,9 +107,11 @@ What the script cannot count, and a reviewer will check:
 - One idea per paragraph. Split where the idea turns.
 - Headings are signposts written in the author's voice ("Why the cache
   misses", not "Background").
-- `==mark==` goes on the one load-bearing phrase, at most once per section.
-  Bold is for terms the reader must not miss. Never bold whole sentences;
-  never use bionic reading or justified text.
+- `==mark==` is the marker: the one keyword or sentence in a paragraph
+  worth remembering, at most once per paragraph, and most sections need none
+  or one. Bold is for terms the reader must not miss. Italic is for stress,
+  titles, quotations, editorial notes and variables, never for a takeaway.
+  Never bold whole sentences; never use bionic reading or justified text.
 - The `tldr` promises what the body delivers. It is not a teaser.
 - Lists hold steps, options and checklists. A story stays in prose.
 

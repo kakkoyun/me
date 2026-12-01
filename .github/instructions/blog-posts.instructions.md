@@ -50,11 +50,15 @@ These need judgment, and they are where a review adds the most:
   place finds it again from the headings alone.
 - One idea per paragraph. When a paragraph changes subject halfway, it should
   split there, and the new paragraph should open with its own point.
-- A `==mark==` sits on the one load-bearing phrase of its paragraph, not on a
-  whole sentence. A section has at most one mark, and most sections need
-  none: two marks in different paragraphs of one section is a finding even
-  though the gate only counts marks per paragraph. Bold is for terms the
+- A `==mark==` is the marker (drawn as a highlighter stroke). It sits on the
+  one keyword or sentence of its paragraph worth remembering, never more
+  than one per paragraph, and most sections need none or one. A section
+  where every paragraph carries a mark is a finding. Bold is for terms the
   reader must not miss, not for decoration.
+- Italic is not a marker: it is for stress on an ordinary word, titles of
+  works, quotations, editorial notes and variables. An italic phrase that is
+  really a takeaway should be a marker; a quotation or a title in a marker
+  is a finding.
 - Every `tldr` item is a takeaway the body delivers. A teaser, a table of
   contents or a claim the body never makes is a finding.
 - Lists hold steps, options and checklists. A story stays in prose: chopping a

@@ -87,7 +87,8 @@ Write it yourself, following kemal-voice and the playbook:
 - end with "Try it yourself" and a short crescendo, not a summary;
 - shape it for skimming readers: the point first in every paragraph, a new
   paragraph where the idea turns, headings that say what the section delivers,
-  at most one `==mark==` per section, lists only for steps and sets.
+  at most one `==mark==` per paragraph and few per post (italic stays for
+  stress, titles, quotes and notes), lists only for steps and sets.
 
 Then draft the `tldr`, last, from the finished draft: one to five one-line
 takeaways in the frontmatter, each one something the body delivers, not a

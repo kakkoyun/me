@@ -131,5 +131,5 @@ When asked to edit or review a draft, do these in order:
 7. Link sources inline on the words they support. Every quote verbatim, every number from a real run.
 8. End on something to try and a short crescendo, a trade-off, or an open question. Not on a summary paragraph.
 9. Always include a `blog` tag. Categories is a single-value list.
-10. Shape it for skimming readers: headings that signpost, the point first in every paragraph, at most one `==mark==` per section. When the draft is done, write the `tldr` from it; long posts need one.
+10. Shape it for skimming readers: headings that signpost, the point first in every paragraph, at most one `==mark==` per paragraph and few per post (italic stays for stress, titles, quotes and notes). When the draft is done, write the `tldr` from it; long posts need one.
 11. Run `vale <file>` (or `make prose`) and `make readability` before opening a PR. If you fixed a post listed in `scripts/readability-baseline.txt`, delete its line in the same commit.

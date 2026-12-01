@@ -109,12 +109,18 @@ The split kept "though", so the reader still feels the turn. It also gave
 the joke a sentence of its own, where it lands better. Short paragraphs are
 not shallow ones; the depth lives in the sequence.
 
-## One `==mark==` per section, at most
+## The marker: one per paragraph, and sparingly
 
-The gate allows one mark per paragraph. The craft limit is tighter: one per
-section, and most sections need none. A mark says "if you read nothing else
-here, read this". Bold is for a term the reader must not miss, such as a flag
-or a definition on first use, never for decoration.
+`==mark==` is the marker. The site draws it as a highlighter-pen stroke, so it
+reads as "if you read nothing else here, read this": a keyword or a sentence
+worth remembering. The limit is one per paragraph (the gate's RD005), and in
+practice most sections need none or one. Bold is for a term the reader must
+not miss, such as a flag or a definition on first use, never for decoration.
+
+Italic is not a marker. Keep it for stress on an ordinary word ("it *is*
+possible"), titles of works, quotations, editorial notes and variables. When
+an italic phrase is really something to remember, it becomes a marker
+instead.
 
 Before:
 
@@ -207,7 +213,8 @@ To try it yourself:
 
 - Every heading says what its section delivers.
 - Every paragraph opens with its point and carries one idea.
-- At most one `==mark==` per section, on the load-bearing phrase.
+- At most one `==mark==` per paragraph, on the load-bearing phrase; most sections need none or one.
+- Italic only for stress, titles, quotes, notes and variables; a phrase worth remembering is a marker.
 - Every `tldr` item is something the body delivers.
 - Lists hold sequences and sets; the story is in prose.
 
