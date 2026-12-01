@@ -21,10 +21,12 @@
    where both set the same property (h2 margin, blockquote italic).
 
    What it changes:
-     1. <mark> (==text==): a calm amber wash, padded, wrapping cleanly.
-     2. <strong>: semibold in an ink distinct from body text. Light --primary
-        is rgb(30,30,30) against --content rgb(31,31,31), so it needs its own
-        colour rather than --primary.
+     1. <mark> (==text==): a highlighter-pen stroke in the theme's accent,
+        faint where the pen lands, full in the middle, thinning at the end,
+        with uneven felt-tip ends. It wraps cleanly across lines.
+     2. <strong>: semibold in the same accent as the marker, at text
+        strength. Light --primary is rgb(30,30,30) against --content
+        rgb(31,31,31), so bold needs its own colour rather than --primary.
      3. Plain blockquotes drop the italic (synthesised, since only the upright
         Source Serif 4 is loaded) and keep the accent rule. Admonitions are
         excluded and unchanged, and so is the block rhythm inside them.
@@ -37,29 +39,63 @@
 */
 
 :root {
-  /* Highlight wash for <mark>. Text on it is --primary. */
-  --mark-bg: #f5dcae;
-  /* Ink for <strong>: a deep rust from the accent family. */
-  --strong-ink: #7c2d12;
+  /* The marker: the amber of the accent set (#e09b4c, the dark theme's
+     --accent) as a translucent highlighter stroke, stronger here than in the
+     dark theme so each reads as a pen on its own page: a peach wash on light,
+     a deep amber on dark. The light theme's own --accent (#b45309) was
+     tried first and read as a beige box rather than a pen. Three strengths,
+     as a felt-tip lays ink down: --marker-faint where the pen lands and
+     lifts, --marker-full through the stroke, --marker-tail as it runs dry.
+     Text on it is --primary: 11.4:1 at full strength here, 5.9:1 in the dark
+     theme. RGB channels, so the strengths are plain alpha values. */
+  --marker-faint: rgb(224 155 76 / 0.15);
+  --marker-full: rgb(224 155 76 / 0.45);
+  --marker-tail: rgb(224 155 76 / 0.3);
   /* Accent dark enough for small text on the --code-bg panel (4.5:1+);
      --accent itself is 4.42:1 there in the light theme. */
   --accent-ink: #92400e;
+  /* Bold shares the marker's accent at text strength. In the light theme
+     that is --accent-ink: --accent would be 4.40:1 on the TL;DR and sidenote
+     panels. In the dark theme --accent itself is 6.5:1 or better. */
+  --marker-ink: var(--accent-ink);
 }
 
 :root[data-theme="dark"] {
-  --mark-bg: #574124;
-  --strong-ink: #f3e2c7;
+  /* The same amber as --accent here, at a strength the dark page needs. */
+  --marker-faint: rgb(224 155 76 / 0.12);
+  --marker-full: rgb(224 155 76 / 0.38);
+  --marker-tail: rgb(224 155 76 / 0.26);
   --accent-ink: var(--accent);
+  --marker-ink: var(--accent);
 }
 
-/* ---- 1. Highlights ------------------------------------------------------ */
+/* ---- 1. Highlights: the marker ----------------------------------------- */
 
+/* A highlighter stroke, not a box. The gradient runs slightly off-horizontal
+   from a faint landing to the full stroke and thins out at the end; the
+   uneven radii give it felt-tip ends; it covers the lower 80% of the line so
+   the tops of the letters sit just above the ink, as they do on paper. The
+   negative inline margin cancels the padding, so marked text does not shift
+   the words around it. box-decoration-break: clone gives every wrapped line
+   its own stroke, ends included. */
 .post-content.md-content mark,
 .tldr mark {
-  padding: 0.05em 0.25em;
-  border-radius: 0.2em;
-  background: var(--mark-bg);
+  margin: 0 -0.2em;
+  padding: 0.05em 0.2em 0.08em;
+  border-radius: 0.7em 0.3em 0.6em 0.35em / 0.45em 0.6em 0.35em 0.5em;
   color: var(--primary);
+  background-color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    var(--marker-faint) 0%,
+    var(--marker-full) 3%,
+    var(--marker-full) 60%,
+    var(--marker-tail) 95%,
+    var(--marker-faint) 100%
+  );
+  background-repeat: no-repeat;
+  background-position: 0 75%;
+  background-size: 100% 80%;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
@@ -85,6 +121,35 @@
   }
 }
 
+/* The pen moves. As a marked phrase scrolls into view, its stroke is drawn
+   left to right and is complete by the time the phrase is fully on screen,
+   so a marker at rest is always whole. It follows the reader's scrolling,
+   not a timer: nothing moves unless the reader scrolls, and scrolling back
+   simply shows it drawn. Off under reduced motion; where view timelines are
+   unsupported the stroke is just there. TL;DR markers are not animated: the
+   box sits at the top of the post, usually on screen from the start. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .post-content.md-content mark {
+      animation-name: marker-draw;
+      animation-duration: auto;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    @keyframes marker-draw {
+      from {
+        background-size: 0% 80%;
+      }
+      to {
+        background-size: 100% 80%;
+      }
+    }
+  }
+}
+
 /* A highlight inside a link ([==x==](url)): the mark's ink replaces the link
    colour, and the link's own underline is drawn in --accent-soft, 1.19:1
    (light) and 1.36:1 (dark) on the mark wash. The mark draws its own
@@ -101,15 +166,16 @@
 .post-content.md-content strong,
 .tldr strong {
   font-weight: 600;
-  color: var(--strong-ink);
+  color: var(--marker-ink);
 }
 
-/* Bold keeps the colour of the surface it sits on wherever the rust ink
+/* Bold keeps the colour of the surface it sits on wherever the accent ink
    would be wrong: inside a link or a heading (their own colour), inside a
    highlight (the mark ink; in forced colours that is MarkText, and
-   forced-color-adjust: none on the mark is inherited, so the rust would
+   forced-color-adjust: none on the mark is inherited, so the accent would
    otherwise survive on the system Mark colour), and inside a tooltip bubble,
-   whose dark surface (sidenotes-tooltips.css) puts rust at 1.84:1. */
+   whose own dark surface (sidenotes-tooltips.css) the accent ink was never
+   measured against. */
 .post-content.md-content a strong,
 .post-content.md-content :is(h1, h2, h3, h4, h5, h6) strong,
 .post-content.md-content mark strong,
