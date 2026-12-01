@@ -692,6 +692,44 @@ EOF
   expect_out "html: a block tag interrupts a paragraph" "trace content/posts/interrupt.md:7: para 2 words"
   expect_no "html: ...so the HTML is not counted" "RD001"
 
+  # Inside a blockquote the HTML block ends with the quote's blank line (a
+  # bare >) or with the quote itself; a top-level one runs to a blank line.
+  reset
+  post qhtml.md <<EOF
+$FM
+
+> <div class="x">
+> $(words 300)
+> </div>
+>
+> Quote prose $(words 20).
+
+> <details>
+> $(words 300)
+> </details>
+Lazy line $(words 5).
+
+> <pre>
+> $(words 300)
+>
+> $(words 300)
+> </pre>
+>
+> After the pre.
+
+<div>
+> $(words 300)
+</div>
+
+After.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/qhtml.md"
+  expect_rc "html: an HTML block inside a blockquote is skipped" 0
+  expect_out "html: ...up to the quote's blank > line, so the prose after it counts" "trace content/posts/qhtml.md:11: quote-para 22 words"
+  expect_out "html: ...or up to the line that leaves the quote" "trace content/posts/qhtml.md:16: para 7 words"
+  expect_out "html: a quoted <pre> still runs to its end tag across bare > lines" "trace content/posts/qhtml.md:24: quote-para 3 words"
+  expect_out "html: ...and a top-level block still hides the > lines in it" "trace content/posts/qhtml.md:7: section 33 words"
+
   # --- indented code ---------------------------------------------------------
   reset
   post icode.md <<EOF

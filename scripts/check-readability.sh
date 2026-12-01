@@ -606,7 +606,7 @@ BEGIN {
   SW = section_warn + 0; SE = section_error + 0
   TW = tldr_words + 0; CW = toc_words + 0; CH = toc_headings + 0
   EW = emphasis_words + 0; MP = marks_per_para + 0; ED = emphasis_density + 0
-  infm = 0; infence = 0; incomment = 0; inhtml = 0; inicode = 0; inhl = 0; intable = 0; tbase = 0
+  infm = 0; infence = 0; incomment = 0; inhtml = 0; inicode = 0; inhl = 0; intable = 0; tbase = 0; hq = 0
   btype = ""; inlist = 0; ld = 0; lastq = 0; prevtab = 0
   pending = ""; seen_first = 0; doc_ign = ""
   sec_line = 0; sec_words = 0; sec_ign = ""
@@ -648,13 +648,19 @@ BEGIN {
     if (index(raw, "-->") > 0) incomment = 0
     next
   }
+  # An HTML block runs to its end tag (<pre> and friends) or to a blank line.
+  # Inside a blockquote a bare > is that blank line, and a line that leaves
+  # the quote ends the block with it. At the top level a > line is HTML.
   if (inhtml) {
-    if (hend) {
+    if (hq && !q) {
+      inhtml = 0
+    } else if (hend) {
       if (tolower(raw) ~ /<\/(pre|script|style|textarea)>/) inhtml = 0
       next
+    } else {
+      if ((hq ? c : raw) !~ /^[ \t]*$/) next
+      inhtml = 0
     }
-    if (raw !~ /^[ \t]*$/) next
-    inhtml = 0
   }
   if (inicode) {
     if (q == icq && (c ~ /^[ \t]*$/ || indent_width(c) >= icol)) next
@@ -829,6 +835,7 @@ BEGIN {
     consume_marker(0)
     if (kind ~ /^html/) {
       inhtml = 1
+      hq = q
       hend = (kind == "html1")
       if (hend && tolower(c) ~ /<\/(pre|script|style|textarea)>/) inhtml = 0
     }
