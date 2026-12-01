@@ -1,6 +1,11 @@
 ---
 title: "Measuring Software Performance: Why Your Benchmarks Are Probably Lying"
 description: "A practical guide to reliable software benchmarking — from controlling hardware noise to statistical analysis, with experiments and actionable advice."
+tldr:
+  - "Control the machine first: on bare metal, disabling SMT cut variance 100x, and disabling frequency scaling cut a single task's variance about 10x."
+  - "Then fix the benchmark itself: a longer warmup, 30 or more samples and five or more reruns took a noisy Java benchmark's coefficient of variation from 11.80% to 2.94%."
+  - "Don't trust a difference between two averages until Welch's t-test or change point detection shows it stands out from the noise."
+  - "Run benchmarks continuously, with lightweight ones on every pull request, to catch regressions before your users do."
 date: 2026-03-06T00:00:00Z
 publishDate: 2026-03-06T00:00:00Z
 categories:
@@ -15,6 +20,8 @@ cover:
   image: /uploads/fosdem26_perf_talk.jpeg
   alt: Measuring Software Performance
   caption: FOSDEM 2026 — Software Performance Devroom
+showToc: true
+tocOpen: false
 promotedAt:
   - 2026-03-06T00:00:00Z
 ---
