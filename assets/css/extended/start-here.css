@@ -134,6 +134,13 @@
 /* On phones the half-outside arrows would be half off-screen; keep them
    fully inside, smaller, and the card padding shrinks with them. Placed
    after the base card rule so the longhand paddings win the cascade. */
+/* The arrows ship with `hidden` and the script reveals them. `display: grid`
+   above out-ranks the UA's [hidden] rule, so without this a no-JS reader
+   saw two buttons that do nothing. */
+.start-here-arrow[hidden] {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .start-here-arrow {
     width: 2rem;
