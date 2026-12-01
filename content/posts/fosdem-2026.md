@@ -1,6 +1,11 @@
 ---
 title: "FOSDEM 2026: Even Bigger, Even Better"
 description: "FOSDEM 2026 highlights — OTel Unplugged, Go Devroom, Software Performance Devroom, and the hallway track that never disappoints."
+tldr:
+  - "Two talks, three OTel Unplugged sessions, and more hallway conversations than I can count made this my best FOSDEM yet."
+  - "Measuring performance reliably takes a controlled environment, representative benchmarks, statistical rigor, and quality gates on PRs."
+  - "There's no silver bullet for instrumenting Go without code changes: eBPF, compile-time rewriting, and the Injector each cost something different."
+  - "Getting home from Antwerp to Berlin took 29.5 hours door to door, and our luggage arrived ten days later."
 date: 2026-02-13T00:00:00Z
 publishDate: 2026-02-13T00:00:00Z
 categories:
