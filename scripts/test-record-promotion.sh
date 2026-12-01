@@ -69,6 +69,14 @@ assert_eq "appends a second entry" "$STAMP
 assert_eq "never declares promotedAt twice" "1" \
   "$(fm_block "$TMP/a.md" | grep -c '^promotedAt:')"
 
+# A trailing comment on the key line does not hide the existing list.
+make_post c.md $'promotedAt:  # the promotion ledger\n  - 2026-08-01T00:00:00Z'
+run "$TMP/c.md" >/dev/null
+assert_eq "appends under a commented promotedAt key" "2026-08-01T00:00:00Z
+$STAMP" "$(fm_list "$TMP/c.md" promotedAt)"
+assert_eq "...without declaring the key twice" "1" \
+  "$(fm_block "$TMP/c.md" | grep -c '^promotedAt:')"
+
 # Other frontmatter survives untouched.
 assert_eq "leaves other frontmatter keys intact" "blog" "$(fm_list "$TMP/a.md" tags)"
 assert_eq "leaves publishDate intact" "2026-08-21T00:00:00Z" "$(fm_get "$TMP/a.md" publishDate)"

@@ -103,7 +103,10 @@ fm_append_list() {
       print
       next
     }
-    n == 1 && $0 ~ "^" key ":[[:space:]]*$" { inlist = 1; print; next }
+    # The key line may carry a trailing YAML comment (`promotedAt:  # ledger`),
+    # as fm_get and fm_list accept; without this the key went unmatched and a
+    # second `key:` was appended at the end of the block.
+    n == 1 && $0 ~ "^" key ":[[:space:]]*(#.*)?$" { inlist = 1; print; next }
     # First line that ends the list block is where the new item belongs, so the
     # appended entry stays inside the list rather than after the next key.
     inlist && n == 1 && !/^[[:space:]]+-[[:space:]]*/ {

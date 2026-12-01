@@ -373,11 +373,11 @@ check_text() {
     rel="${file#"${AI_PROV_ROOT}"/}"
 
     # Drafts are not published, so they are not this gate's business yet.
-    # fm_get hands back the whole value including any trailing YAML comment, so
-    # `draft: true # work in progress` arrived as "true # work in progress" and
-    # compared unequal — gating a page Hugo never publishes. Compare the first
-    # whitespace-delimited word instead. Done here rather than in fm_get, which
-    # cannot strip a "#" that belongs inside a quoted string.
+    # `draft: true # work in progress` once arrived from fm_get as
+    # "true # work in progress" and compared unequal, gating a page Hugo never
+    # publishes. fm_get now drops trailing YAML comments itself (keeping a "#"
+    # inside quotes); comparing the first whitespace-delimited word stays as a
+    # second line of defence.
     local draft_val
     draft_val="$(fm_get "$file" draft)"
     [ "${draft_val%%[[:space:]]*}" = "true" ] && continue
