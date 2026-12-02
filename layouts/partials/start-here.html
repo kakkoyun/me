@@ -1,6 +1,6 @@
 {{- /*
-  "Start Here" homepage cards: curated reading paths in a self-advancing
-  carousel, driven by site.Params.startHere (config.yaml documents the
+  "Start Here" homepage cards: curated reading paths in a carousel the
+  reader moves, driven by site.Params.startHere (config.yaml documents the
   config shape).
 
   `posts` entries are permalinks resolved via site.GetPage, so card titles
@@ -9,14 +9,17 @@
   does not resolve fails the build rather than silently dropping an item.
   Self-guards when startHere.enabled is false.
 
-  The carousel is CSS scroll-snap plus a small inline script (~30 lines,
+  The carousel is CSS scroll-snap plus a small inline script (~20 lines,
   below the markup). The controls (edge arrows, dots) are button elements —
   never anchor links — so nothing in this widget can scroll the page;
   anchor navigation is also what would force-align a slide to the viewport
   top. They are hidden until the script boots: without JS the first card
-  renders as static content. With JS the carousel auto-advances every 7s,
-  pausing on hover, keyboard focus, hidden tabs and any user interaction,
-  and never auto-advances under prefers-reduced-motion.
+  renders as static content. With JS the arrows, dots and the Left/Right
+  arrow keys move it, and nothing else does: it never advances on a timer.
+  Content that moves by itself pulls a distractible reader's eye away from
+  what they are reading (WCAG 2.2.2, Pause, Stop, Hide), so there is no
+  auto-advance to pause in the first place. Under prefers-reduced-motion a
+  move jumps instead of gliding.
 */ -}}
 {{- $sh := site.Params.startHere -}}
 {{- if $sh.enabled -}}
@@ -103,43 +106,24 @@
   const n = dots.length;
   if (!c || !n) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let auto = false, hovering = false, focused = false, paused = false, idleTimer;
   const index = () => Math.round(c.scrollLeft / c.clientWidth);
   const sync = () => {
     const i = index();
     dots.forEach((d, k) => (k === i) ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
   };
   /* scrollTo on the carousel only — the page never moves. */
-  const go = (i) => {
-    auto = true;
-    c.scrollTo({ left: i * c.clientWidth, behavior: reduced.matches ? 'auto' : 'smooth' });
-    window.setTimeout(() => { auto = false; }, reduced.matches ? 50 : 600);
-  };
-  const pause = () => {
-    window.clearTimeout(idleTimer);
-    idleTimer = window.setTimeout(() => { paused = false; }, 12000);
-    paused = true;
-  };
-  const show = (i) => { go(i); pause(); };
+  const go = (i) => c.scrollTo({ left: i * c.clientWidth, behavior: reduced.matches ? 'auto' : 'smooth' });
   /* Reveal every control at once; they all hide until the script boots. */
   document.querySelectorAll('.start-here-arrow, .start-here-dot').forEach((el) => { el.hidden = false; });
-  document.querySelector('.start-here-prev').addEventListener('click', () => show((index() + n - 1) % n));
-  document.querySelector('.start-here-next').addEventListener('click', () => show((index() + 1) % n));
-  c.addEventListener('scroll', () => { sync(); if (!auto) pause(); }, { passive: true });
-  c.addEventListener('pointerenter', () => { hovering = true; });
-  c.addEventListener('pointerleave', () => { hovering = false; });
-  c.addEventListener('focusin', () => { focused = true; });
-  c.addEventListener('focusout', () => { focused = false; });
-  dots.forEach((d, k) => d.addEventListener('click', () => show(k)));
+  document.querySelector('.start-here-prev').addEventListener('click', () => go((index() + n - 1) % n));
+  document.querySelector('.start-here-next').addEventListener('click', () => go((index() + 1) % n));
+  c.addEventListener('scroll', sync, { passive: true });
+  dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
   document.querySelector('.start-here').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    show((index() + (e.key === 'ArrowRight' ? 1 : n - 1)) % n);
+    go((index() + (e.key === 'ArrowRight' ? 1 : n - 1)) % n);
   });
-  window.setInterval(() => {
-    if (paused || hovering || focused || reduced.matches || document.hidden) return;
-    go((index() + 1) % n);
-  }, 7000);
 })();
 </script>
 {{- end -}}
