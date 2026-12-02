@@ -1,6 +1,11 @@
 ---
 title: Making Drone Builds 10 Times Faster!
 description: "How we built and open-sourced drone-cache, a Drone CI plugin for caching dependencies and interim files between builds to dramatically reduce build times."
+tldr:
+  - "Moving from CircleCI to Drone sent our build times up, because every build had the package manager downloading the Internet."
+  - "drone-cache stores a snapshot of the workspace after a build and restores it in the next one, so `npm install` only fetches new dependencies."
+  - "It takes custom cache keys, like a checksum of `package.json`, and stores caches in an S3 bucket, a mounted volume or a backend you plug in."
+  - "The lesson, mostly on me: contribute back upstream and open source early, instead of rewriting a fork in private."
 canonicalUrl: https://underthehood.meltwater.com/blog/2019/04/10/making-drone-builds-10-times-faster/
 categories:
   - blogmentation
@@ -57,7 +62,9 @@ Months later, I have received a feature request from one of my colleagues workin
 
 I received this message when I was looking for a problem to solve during our [internal][internal] [Hackathon][hackathon]. What are the chances? So I decided to work on this plugin and add the requested feature. Building something to make life easy for fellow developers always gives me pure joy. Long story short, stars were aligned, and we decided to work on our fork and improve it.
 
-I had not worked with Go much, but I always wanted to learn. Thanks to this plugin, I have also achieved this goal of mine. I changed, refactored and churned a lot of code. I experimented with a lot of different ideas. I have added features that nobody has asked for. I tried different things just for the sake of trying. That’s why when I decided to open source my changes, I realised I had re-written the plugin. So rather than sending a pull-request, I created a new repository. [drone-cache][drone-cache] has born!
+I had not worked with Go much, but I always wanted to learn. Thanks to this plugin, I have also achieved this goal of mine. I changed, refactored and churned a lot of code. I experimented with a lot of different ideas. I have added features that nobody has asked for. I tried different things just for the sake of trying.
+
+That’s why when I decided to open source my changes, I realised I had re-written the plugin. So rather than sending a pull-request, I created a new repository. [drone-cache][drone-cache] has born!
 
 ![Standards](https://imgs.xkcd.com/comics/standards.png)
 

@@ -1,6 +1,11 @@
 ---
 title: "OpenTelemetry Go Compile-time Instrumentation v1"
 description: "OpenTelemetry ships v1 of Go compile-time instrumentation — zero-code telemetry injected via the Go toolchain's -toolexec hook."
+tldr:
+  - "OpenTelemetry Go Compile-time Instrumentation is v1: no longer experimental, and something you should actually run in your builds."
+  - "Swap `go build` for `otelc go build` and you get traces and metrics with no code changes."
+  - "It injects instrumentation at build time through Go's `-toolexec` hook, so it reaches code you don't own, like `net/http` and `database/sql`."
+  - "Use it when you can rebuild the binary, eBPF (OBI) when you can't, and manual spans for domain-specific telemetry on top of either."
 date: 2026-07-22T00:00:00Z
 publishDate: 2026-07-22T00:00:00Z
 categories:

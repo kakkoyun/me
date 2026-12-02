@@ -1,6 +1,11 @@
 ---
 title: Fantastic Symbols and Where to Find Them - Part 1
 description: "Deep dive into symbolization: how debuggers and profilers translate memory addresses to human-readable function names using ELF, DWARF, and symbol tables in compiled languages."
+tldr:
+  - "Symbolization turns the raw memory addresses in a stack trace back into function names and source lines."
+  - "Compiled languages keep their symbols in the ELF symbol tables, `.symtab` and `.dynsym`, and in DWARF debug info, either in the binary or in a separate file."
+  - "Go has its own table, of course: `.gopclntab`, which it needs to print readable stack traces when it panics."
+  - "`addr2line` takes an address and an object file with symbols or debug info, and gives back the function, file and line."
 date: 2022-01-13T00:00:00Z
 publishDate: 2022-01-27T00:00:00Z
 categories:
@@ -26,6 +31,7 @@ promotedAt:
 Symbolization is a technique that allows you to translate machine memory addresses to human-readable symbol information (symbols).
 
 Why do we need to read what programs do anyways? We usually do not need to translate everything to a human-readable format when things run smoothly. But when things go south, we need to understand what is going on under the hood.
+
 Symbolization is needed by introspection tools like [debuggers](https://en.wikipedia.org/wiki/Debugger), [profilers](<https://en.wikipedia.org/wiki/Profiling_(computer_programming)>) and [core dumps](https://en.wikipedia.org/wiki/Core_dump) or any other program that needs to trace the execution of another program.
 While a target program is executing on a machine, these types of programs capture the stack traces of the program that is being executed.
 
@@ -70,6 +76,7 @@ In rare cases, it is stored in a separate file, usually with the same name as th
 
 The ELF format is not an easy one to describe in a couple of sentences. For the purpose of this article, we will focus on what we need to know about the ELF format.
 Each ELF file is made up of one ELF header, followed by file data. The ELF header is a fixed size and contains information about the data sections.
+
 The relevant part for us is the symbols can live in a special section called `.symtab` and `.dynsym`.
 `.dynsym` is the “dynamic symbol table” and it is a smaller version of the `.symtab` that only contains global symbols.
 
