@@ -24,7 +24,7 @@ make verify             # Post-build SEO/analytics smoke tests + image-size chec
 make deploy-all         # Full pipeline: validate + clean + build + verify + deploy
 make netlify-preview    # Preview build with future posts included
 make local-setup        # First-time setup: install Hugo, init submodule, dry-run build
-make check-hugo         # Verify Hugo pin is installed, extended, and mirrored in netlify.toml
+make check-hugo         # Verify Hugo pin is installed, encodes WebP, and is mirrored in netlify.toml
 make update-version     # Update Hugo to latest, sync mise.toml + netlify.toml
 make theme-update       # Pull latest PaperMod theme submodule
 make buffer-update      # Pull latest buffer-cli submodule
@@ -59,8 +59,13 @@ actions read their version straight out of mise.toml.
   `curl https://mise.run | sh`). Every tool-dependent target fails with that
   hint via `require-mise` if it is missing. The first `mise` command in a
   fresh clone prompts once to trust the config.
-- `hugo-extended` on purpose: the extended build matches Netlify, so covers
-  process identically locally and in production.
+- `hugo-extended` is a legacy name. Hugo v0.170.0 removed the extended
+  edition with LibSass (the site uses no Sass), and the `hugo_extended_*`
+  archives mise fetches are now aliases of the one standard build, so
+  `hugo version` no longer says `+extended`. What the site needs is WebP
+  encoding for its responsive images, which every build has had since
+  v0.153.0 moved libwebp to WASM. `make check-hugo` asserts that capability
+  (the libwebp line in `hugo env`), not an edition name.
 - **Netlify runs its own mise against `mise.toml`** (probe-verified). That is
   why the file has no `min_version` floor — a floor newer than Netlify's mise
   fails every deploy in the dependency stage — and why `mise.toml` is in

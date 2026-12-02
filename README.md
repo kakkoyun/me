@@ -101,7 +101,7 @@ Run `make help` to see all available commands.
 | Symptom | Likely Cause | Fix |
 |---------|--------------|-----|
 | Blank site / theme templates missing | Theme submodule not initialized | `make local-setup` or `git submodule update --init --recursive` |
-| Broken styles / missing CSS | Using non-extended Hugo build | Run `mise install` — `hugo-extended` in `mise.toml` is the extended build `make check-hugo` asserts |
+| Image processing fails on WebP | Hugo without a WebP encoder (a standard build older than v0.153.0) | Run `mise install`; `make check-hugo` asserts the pinned Hugo lists libwebp in `hugo env` |
 | Base URL links point to production domain when testing | `baseurl` + `canonifyUrls: true` in `config.yaml` | Run with a local override: `hugo server -D --baseURL http://localhost:1313 --canonifyURLs=false` if needed |
 | 404s for newly added content | Draft or future-dated content | Use `make serve-draft` |
 | Version mismatch warning | Installed Hugo != the `mise.toml` pin | Run `mise install`, or `make update-version` to bump the pin |
