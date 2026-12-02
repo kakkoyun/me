@@ -1,6 +1,11 @@
 ---
 title: "Mentorship in Open Source — Part 2: The Mentee Playbook"
 description: "A practical guide to getting into open-source through structured mentorship — LFX, GSoC, Outreachy, and GoBridge. What works, what doesn't, and how to write a proposal that gets picked."
+tldr:
+  - "Read the program's eligibility docs first, and skip a cohort if you could ship the project alone, can't commit fully, or just want a CV line."
+  - "As a mentor, I look for proposals that name open issues by number, fit in 12 weeks of your effort, and read as a collaboration plan."
+  - "The single best predictor of a mentee finishing is whether they want to use the thing they're building."
+  - "The cohort has a hard end date, but the relationship doesn't have to: the mentees who became maintainers kept showing up."
 date: 2026-05-29T00:00:00Z
 publishDate: 2026-05-29T00:00:00Z
 categories:
@@ -51,9 +56,13 @@ Before you spend a weekend writing a proposal, please read the program's eligibi
 
 Beyond the eligibility check, three patterns make me say "please don't apply this cohort."
 
-If you can scope the work, set up the dev environment, and ship the first milestone in two weekends by yourself, you don't need a mentor. Someone with less experience does. These programs exist to help people get into open source who otherwise can't break in. Taking a slot to add a stipend and a credential to your CV when you could have just opened the PRs yourself is taking it from someone who needs it more. {{< sidenote >}}Not hypothetical. I have rejected proposals from engineers who could have shipped the project alone, and felt good about it, because the next in the queue came from someone who needed the structure.{{< /sidenote >}}
+If you can scope the work, set up the dev environment, and ship the first milestone in two weekends by yourself, you don't need a mentor. Someone with less experience does.
 
-If you have exam season halfway through the cohort, an internship that overlaps, or this is the third thing on your list behind two more important commitments: don't apply this round. Apply next time. A part-time mentee is worse than no mentee, because the mentor's hours are already committed and now they're spent waiting for messages that don't come. Mentors put in volunteer hours, in our personal time, on top of day jobs. Wasted mentor time is the failure mode we feel most. Plenty of other people are ready to commit fully; let them have the slot.
+These programs exist to help people get into open source who otherwise can't break in. Taking a slot to add a stipend and a credential to your CV when you could have just opened the PRs yourself is taking it from someone who needs it more. {{< sidenote >}}Not hypothetical. I have rejected proposals from engineers who could have shipped the project alone, and felt good about it, because the next in the queue came from someone who needed the structure.{{< /sidenote >}}
+
+If you have exam season halfway through the cohort, an internship that overlaps, or this is the third thing on your list behind two more important commitments: don't apply this round. Apply next time.
+
+A part-time mentee is worse than no mentee, because the mentor's hours are already committed and now they're spent waiting for messages that don't come. Mentors put in volunteer hours, in our personal time, on top of day jobs. Wasted mentor time is the failure mode we feel most. Plenty of other people are ready to commit fully; let them have the slot.
 
 And if your goal is a CV line, please pick a different path. "LFX mentee" looks good on a résumé; "LFX mentee who became a maintainer of $project" looks much better, and only one of those two requires you to still be around three months after the program ends. If the line on the CV is the point, mentorship is not the cheapest way to get it.
 
@@ -65,7 +74,9 @@ I've personally mentored through three of these: LFX, GSoC, and GoBridge. Outrea
 
 ### CNCF LFX Mentorship
 
-A structured cohort-based program run by the Linux Foundation. Each project is scoped for one cohort (~12 weeks), assigned 1–2 mentors, and pays a stipend. Cohorts run a few times a year; the [active terms page](https://mentorship.lfx.linuxfoundation.org/) lists what's open right now, and the project list lives in the [`cncf/mentoring`](https://github.com/cncf/mentoring) repo under `programs/lfx-mentorship/`. The structure rewards reading: each project has a description, required skills, mentor names, and (often) example issues. Every mentor on LFX has agreed to commit a meaningful chunk of time; that's a contract you don't get from "show up in the GitHub issues."
+A structured cohort-based program run by the Linux Foundation. Each project is scoped for one cohort (~12 weeks), assigned 1–2 mentors, and pays a stipend. Cohorts run a few times a year; the [active terms page](https://mentorship.lfx.linuxfoundation.org/) lists what's open right now, and the project list lives in the [`cncf/mentoring`](https://github.com/cncf/mentoring) repo under `programs/lfx-mentorship/`.
+
+The structure rewards reading: each project has a description, required skills, mentor names, and (often) example issues. Every mentor on LFX has agreed to commit a meaningful chunk of time; that's a contract you don't get from "show up in the GitHub issues."
 
 ### Google Summer of Code
 
@@ -121,7 +132,9 @@ If you don't hear from your mentor for a week, send a message. If you don't hear
 
 ### 4. Treating reviews as criticism
 
-I once spent twenty minutes writing a careful review comment explaining why a particular abstraction was the wrong fit, and got back a one-line *"ok will fix"*. Three weeks later the mentee told me they'd been demoralized by that review. Reviews are the actual product of mentorship. The PR is the medium; the review is the message. If a review confuses you, ask. If it stings, sit with it for a day, then ask. The mentor who took twenty minutes to write a careful review wants you to push back when they're wrong.
+I once spent twenty minutes writing a careful review comment explaining why a particular abstraction was the wrong fit, and got back a one-line *"ok will fix"*. Three weeks later the mentee told me they'd been demoralized by that review.
+
+Reviews are the actual product of mentorship. The PR is the medium; the review is the message. If a review confuses you, ask. If it stings, sit with it for a day, then ask. The mentor who took twenty minutes to write a careful review wants you to push back when they're wrong.
 
 ### 5. Disappearing after the cohort ends
 
@@ -133,7 +146,9 @@ Don't be that person. Don't be selfish. We do this in the hope that the next gen
 
 ## Concrete examples (from my own cohorts)
 
-I've mentored on Thanos, Prometheus, and OpenTelemetry projects through these programs. The most concrete current example, while this post goes live: [Dario Castañé](https://github.com/darccio) and I are about to start co-mentoring [Expanding Go Compile-Time Instrumentation Support and Improving otelc Tooling](https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/2026/02-Jun-Aug/README.md#expanding-go-compile-time-instrumentation-support-and-improving-otelc-tooling) in the LFX 2026 Jun–Aug cohort. The framing lives in [`opentelemetry-go-compile-instrumentation#446`](https://github.com/open-telemetry/opentelemetry-go-compile-instrumentation/issues/446). Applications closed before this post published; we're choosing a mentee now, with the cohort itself starting in June. The next cohort's listings tend to land in [`cncf/mentoring`](https://github.com/cncf/mentoring) a few weeks before each term opens, so the next round to apply to will go up there. {{< sidenote side="alternate" >}}I'll add older mentee credits and merged-PR links here as I get clearance from the folks involved. Naming people in a blog post without asking is exactly the kind of thing I'm trying to teach mentees not to do.{{< /sidenote >}}
+I've mentored on Thanos, Prometheus, and OpenTelemetry projects through these programs. The most concrete current example, while this post goes live: [Dario Castañé](https://github.com/darccio) and I are about to start co-mentoring [Expanding Go Compile-Time Instrumentation Support and Improving otelc Tooling](https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/2026/02-Jun-Aug/README.md#expanding-go-compile-time-instrumentation-support-and-improving-otelc-tooling) in the LFX 2026 Jun–Aug cohort. The framing lives in [`opentelemetry-go-compile-instrumentation#446`](https://github.com/open-telemetry/opentelemetry-go-compile-instrumentation/issues/446).
+
+Applications closed before this post published; we're choosing a mentee now, with the cohort itself starting in June. The next cohort's listings tend to land in [`cncf/mentoring`](https://github.com/cncf/mentoring) a few weeks before each term opens, so the next round to apply to will go up there. {{< sidenote side="alternate" >}}I'll add older mentee credits and merged-PR links here as I get clearance from the folks involved. Naming people in a blog post without asking is exactly the kind of thing I'm trying to teach mentees not to do.{{< /sidenote >}}
 
 A handful of patterns that show up across cohorts:
 

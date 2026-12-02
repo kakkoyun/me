@@ -1,6 +1,11 @@
 ---
 title: 'My Second Brain System: PARA, Readwise, and an LLM captures my thoughts'
 description: What I built, what does most of the work, and why the LLM never edits a source note.
+tldr:
+  - "Three boring workhorses do most of the work: PARA for structure, Readwise for highlights, and `obsidian-git` for backups."
+  - "The LLM never edits a source: it writes synthesis pages on its side of a wall, and I can follow every claim back to a raw note."
+  - "If you are starting from zero, get retrieval working before synthesis, because most of the value of a second brain is retrieval."
+  - "I do not know yet whether pages the LLM maintains will feel like my thinking or like a summary someone handed me."
 date: 2026-08-21T00:00:00Z
 publishDate: 2026-08-21T00:00:00Z
 draft: false

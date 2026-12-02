@@ -4,10 +4,12 @@
 # wraps every tool in `mise exec`, CI installs from here via jdx/mise-action,
 # and Renovate keeps the pins current (see the packageRules in renovate.json).
 #
-# Hugo is `hugo-extended` on purpose: the site needs WebP and libsass, the
-# same extended build Netlify runs. netlify.toml mirrors the version in its
-# HUGO_VERSION contexts because Netlify builds with its own Hugo; Renovate
-# updates both files in one PR, and `make check-hugo` fails if they drift.
+# Hugo keeps the legacy `hugo-extended` name: since v0.170.0 there is one
+# build (no LibSass), the extended archives are aliases of it, and the site
+# needs only its WebP encoder, which `make check-hugo` asserts. netlify.toml
+# mirrors the version in its HUGO_VERSION contexts because Netlify builds
+# with its own Hugo; Renovate updates both files in one PR, and
+# `make check-hugo` fails if they drift.
 #
 # mjml and @lhci/cli are npm packages installed through mise's npm backend;
 # node is pinned so they run on a known runtime. Renovate updates node

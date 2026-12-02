@@ -1,6 +1,11 @@
 ---
 title: "OTel Unplugged EU 2026: Field Notes from the Instrumentation Frontier"
 description: "Conference field notes from OTel Unplugged EU 2026 in Brussels — covering Prometheus convergence, the injector vision, eBPF trade-offs, and the future of Go auto-instrumentation."
+tldr:
+  - "Resource attributes are the central headache in getting OTLP data into Prometheus, and the maintainers of both projects are charting a path together."
+  - "The Injector aims for 80% coverage with zero configuration, and the vision is one `apt install opentelemetry` that coordinates everything."
+  - "Compile-time, eBPF, and the Injector are complementary layers for different deployments, and none of them is free."
+  - "The hardest problems in observability right now are social: governance, maintenance burden, and convergence between projects."
 date: 2026-02-20T00:00:00Z
 publishDate: 2026-02-20T00:00:00Z
 categories:
@@ -19,6 +24,8 @@ cover:
   image: /uploads/otel_unplugged_2026_crowd.jpeg
   alt: OTel Unplugged EU 2026 — crowd voting on sessions
   caption: OTel Unplugged EU 2026 — session voting at Sparks Meeting, Brussels
+showToc: true
+tocOpen: false
 promotedAt:
   - 2026-02-20T00:00:00Z
 ---
