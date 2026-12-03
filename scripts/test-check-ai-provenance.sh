@@ -370,8 +370,8 @@ write_post post.md 'title: "A Post"
 draft: true'
 assert_rc "a draft is not gated" 0 "$(rc_with_detector "$TMP/detect-hit")"
 
-# fm_get returns the trailing comment along with the value, so this compared
-# unequal to "true" and gated a page Hugo never publishes.
+# fm_get used to return the trailing comment along with the value, so this
+# compared unequal to "true" and gated a page Hugo never publishes.
 reset
 write_post post.md 'title: "A Post"
 draft: true # work in progress'

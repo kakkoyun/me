@@ -31,11 +31,27 @@ fm_has() {
 
 # fm_get <file> <key> — first value of a top-level scalar key, unquoted.
 # Empty output (exit 0) when the key is absent; callers must handle that.
+#
+# A trailing YAML comment is not part of the value: `showToc: true # long post`
+# is true, and `promotedAt:  # ledger` has no inline value. YAML starts a
+# comment at a # that follows whitespace, except inside quotes, so a quoted
+# value keeps its # (`title: "C# is #1"`) and only what follows the closing
+# quote is dropped. A value with no closing quote on this line (it continues
+# on the next) is returned as before. Flow collections (`[a, b]`, `{a: b}`) are
+# not scalars and come back exactly as written.
 fm_get() {
-  local line
+  local line val
   line=$(fm_block "$1" | grep -m1 "^$2:" || true)
   [ -z "$line" ] && return 0
-  printf '%s\n' "$line" | sed "s/^$2:[[:space:]]*//" | tr -d '"' | sed "s/^'//; s/'$//"
+  val=$(printf '%s\n' "$line" | sed "s/^$2:[[:space:]]*//")
+  case "$val" in
+    \"*) val=$(printf '%s\n' "$val" | sed -E 's/^("([^"\\]|\\.)*")[[:space:]]*(#.*)?$/\1/') ;;
+    \'*) val=$(printf '%s\n' "$val" | sed -E "s/^('([^']|'')*')[[:space:]]*(#.*)?\$/\1/") ;;
+    \[* | \{*) ;;
+    \#*) val="" ;;
+    *) val=$(printf '%s\n' "$val" | sed -E 's/[[:space:]]+#.*$//') ;;
+  esac
+  printf '%s\n' "$val" | tr -d '"' | sed "s/^'//; s/'$//"
 }
 
 # fm_list <file> <key> — items of a top-level block list, one per line:
@@ -87,7 +103,10 @@ fm_append_list() {
       print
       next
     }
-    n == 1 && $0 ~ "^" key ":[[:space:]]*$" { inlist = 1; print; next }
+    # The key line may carry a trailing YAML comment (`promotedAt:  # ledger`),
+    # as fm_get and fm_list accept; without this the key went unmatched and a
+    # second `key:` was appended at the end of the block.
+    n == 1 && $0 ~ "^" key ":[[:space:]]*(#.*)?$" { inlist = 1; print; next }
     # First line that ends the list block is where the new item belongs, so the
     # appended entry stays inside the list rather than after the next key.
     inlist && n == 1 && !/^[[:space:]]+-[[:space:]]*/ {

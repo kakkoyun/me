@@ -350,6 +350,27 @@ EOF
   check "$POSTS/toc.md"
   expect_no "RD004: showToc: true satisfies it" "RD004"
 
+  # toc_case <name> <expect: yes|no> <showToc line> — yes means RD004 is satisfied.
+  toc_case() {
+    reset
+    {
+      printf '%s\n' '---' 'title: "T"' "$3" 'tldr:' '  - Takeaway.' '---' ''
+      long_body 16
+    } >"$POSTS/toc.md"
+    check "$POSTS/toc.md"
+    if [ "$2" = yes ]; then
+      expect_no "RD004: $1 satisfies it" "RD004"
+    else
+      expect_out "RD004: $1 does not satisfy it" "warning RD004"
+    fi
+  }
+  toc_case "showToc: true with a trailing comment" yes 'showToc: true # long post'
+  toc_case "showToc: true with a tab before the comment" yes $'showToc: true\t# long post'
+  toc_case "a quoted \"true\" with a trailing comment" yes 'showToc: "true"   # quoted'
+  toc_case "showToc: false with a comment saying true" no 'showToc: false # true'
+  toc_case "a quoted string holding a hash" no 'showToc: "true # not a comment"'
+  toc_case "a key with only a comment" no 'showToc:   # true'
+
   reset
   {
     printf '%s\n' '---' 'title: "T"' 'tldr:' '  - Takeaway.' '---' '' '## One' ''
@@ -671,6 +692,44 @@ EOF
   expect_out "html: a block tag interrupts a paragraph" "trace content/posts/interrupt.md:7: para 2 words"
   expect_no "html: ...so the HTML is not counted" "RD001"
 
+  # Inside a blockquote the HTML block ends with the quote's blank line (a
+  # bare >) or with the quote itself; a top-level one runs to a blank line.
+  reset
+  post qhtml.md <<EOF
+$FM
+
+> <div class="x">
+> $(words 300)
+> </div>
+>
+> Quote prose $(words 20).
+
+> <details>
+> $(words 300)
+> </details>
+Lazy line $(words 5).
+
+> <pre>
+> $(words 300)
+>
+> $(words 300)
+> </pre>
+>
+> After the pre.
+
+<div>
+> $(words 300)
+</div>
+
+After.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/qhtml.md"
+  expect_rc "html: an HTML block inside a blockquote is skipped" 0
+  expect_out "html: ...up to the quote's blank > line, so the prose after it counts" "trace content/posts/qhtml.md:11: quote-para 22 words"
+  expect_out "html: ...or up to the line that leaves the quote" "trace content/posts/qhtml.md:16: para 7 words"
+  expect_out "html: a quoted <pre> still runs to its end tag across bare > lines" "trace content/posts/qhtml.md:24: quote-para 3 words"
+  expect_out "html: ...and a top-level block still hides the > lines in it" "trace content/posts/qhtml.md:7: section 33 words"
+
   # --- indented code ---------------------------------------------------------
   reset
   post icode.md <<EOF
@@ -743,6 +802,24 @@ EOF
   expect_out "icode: code indented past a list item's content column is code" "trace content/posts/ilist.md:7: section 34 words"
   expect_out "icode: ...while a continuation at the content column is prose" "trace content/posts/ilist.md:11: list 24 words"
 
+  # A tab after the marker runs to the next tab stop, so -<tab> and 1.<tab>
+  # both put the content at column 4, and code sits at column 8.
+  reset
+  {
+    echo "$FM"
+    echo ""
+    printf -- '-\tItem one.\n\n\t    %s\n\n\tContinuation of item one, %s.\n\n' "$(words 300)" "$(words 5)"
+    printf '1.\tStep.\n\n\t\t%s\n\n\tStep continuation.\n\n' "$(words 300)"
+    printf -- '-\tOuter.\n\n    -\tInner.\n\n\t\t    %s\n\n\t\tInner continuation.\n' "$(words 300)"
+  } >"$POSTS/itab.md"
+  READABILITY_TRACE=1 check "$POSTS/itab.md"
+  expect_no "icode: code four columns past a -<tab> item's content is code" "trace content/posts/itab.md:9:"
+  expect_no "icode: ...and past a 1.<tab> item's content" "trace content/posts/itab.md:15:"
+  expect_no "icode: ...and past a nested -<tab> item's content" "trace content/posts/itab.md:23:"
+  expect_out "icode: a continuation at a -<tab> item's content column is prose" "trace content/posts/itab.md:11: list 9 words"
+  expect_out "icode: ...and at a nested one's" "trace content/posts/itab.md:25: list 2 words"
+  expect_out "icode: ...so the section holds only the items' prose" "trace content/posts/itab.md:7: section 18 words"
+
   reset
   post iquote.md <<EOF
 $FM
@@ -788,6 +865,107 @@ EOF
   expect_out "table: ...and the paragraph above a header row stays a paragraph" "trace content/posts/table.md:14: para 6 words"
   expect_out "table: a delimiter row that does not match the header is text" "trace content/posts/table.md:23: para 3 words"
   expect_out "table: ...so the section holds only prose" "trace content/posts/table.md:7: section 11 words"
+
+  # A table inside a list item: the header and delimiter rows sit at the
+  # item's content column, after a blank line or straight under the item's
+  # text. Its rows run to a blank line or to the next item.
+  reset
+  post ltable.md <<EOF
+$FM
+
+- Item one:
+
+  Name | Description
+  --- | ---
+  $(words 300) | x
+
+  Item one again.
+
+- Item two:
+  Name | Description
+  :-- | --:
+  a | $(words 300)
+  $(words 300) | b
+- Item three.
+
+1. Step:
+   | Key | Value |
+   | --- | --- |
+   | a | $(words 300) |
+2. Next step.
+
+- a | b
+  --- | ---
+  $(words 300) | x
+
+- one | two | three
+  --- | ---
+EOF
+  READABILITY_TRACE=1 check "$POSTS/ltable.md"
+  expect_rc "table: a table inside a list item is skipped" 0
+  expect_out "table: ...so the item's text before it is all that counts" "trace content/posts/ltable.md:7: list 2 words"
+  expect_out "table: ...and text after it in the same item is list prose" "trace content/posts/ltable.md:13: list 3 words"
+  expect_out "table: ...and under the item's text the header is taken back out" "trace content/posts/ltable.md:15: list 2 words"
+  expect_out "table: ...and the next item ends the table" "trace content/posts/ltable.md:20: list 2 words"
+  expect_out "table: ...also for an ordered item" "trace content/posts/ltable.md:26: list 2 words"
+  expect_out "table: a delimiter that does not match the item's header is text" "trace content/posts/ltable.md:32: list 3 words"
+  expect_out "table: ...so the section holds only the items' prose" "trace content/posts/ltable.md:7: section 15 words"
+
+  reset
+  post ttable.md <<EOF
+$FM
+
+a | b
+--- | ---
+$(words 300) | x
+- Item straight after the table.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/ttable.md"
+  expect_out "table: a list item ends a top-level table too" "trace content/posts/ttable.md:10: list 5 words"
+  expect_out "table: ...and the rows stay skipped" "trace content/posts/ttable.md:7: section 5 words"
+
+  # Four or more columns past the table's container a line starts no block,
+  # so a list marker, heading or fence there is a row, as goldmark renders
+  # it. Within three columns an item still ends the table.
+  reset
+  post itable.md <<EOF
+$FM
+
+a | b
+--- | ---
+x | y
+    - cell | x
+    # heading | x
+$(words 200) | x
+
+After.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/itable.md"
+  expect_rc "table: a list marker four columns in is a row" 0
+  expect_no "table: ...so the row after it is no paragraph" "RD001"
+  expect_out "table: ...and the section holds only prose" "trace content/posts/itable.md:7: section 1 words"
+
+  reset
+  post iltable.md <<EOF
+$FM
+
+- Item:
+
+  a | b
+  --- | ---
+  x | y
+      - cell | x
+      1. one | x
+      \`\`\`fence | x
+  $(words 200) | x
+     - Nested item.
+
+After.
+EOF
+  READABILITY_TRACE=1 check "$POSTS/iltable.md"
+  expect_no "table: ...also four columns past a list item's content" "trace content/posts/iltable.md:15:"
+  expect_out "table: ...while an item three columns past it ends the table" "trace content/posts/iltable.md:16: list 2 words"
+  expect_out "table: ...so the section holds only the items' prose" "trace content/posts/iltable.md:7: section 4 words"
 
   # --- thematic breaks and setext underlines ---------------------------------
   reset
@@ -927,6 +1105,37 @@ EOF
   expect_out "path: ...so the CWD's same-named file is not the one checked" "content/posts/rel.md:7: error RD001"
 }
 
+# --- fm_get, which the checker reads showToc with ----------------------------
+# scripts/lib/frontmatter.sh has no suite of its own; its callers' suites cover
+# the shapes they read. These pin the trailing-comment handling: a comment is
+# not part of a scalar, and a # inside a quoted scalar is not a comment.
+frontmatter_suite() {
+  echo "── frontmatter fm_get (trailing comments) ──────────────"
+  # shellcheck source=scripts/lib/frontmatter.sh
+  source "$SCRIPT_DIR/lib/frontmatter.sh"
+  local f="$TMP/fm.md"
+
+  # fm_case <name> <frontmatter line> <expected fm_get value of key k>
+  fm_case() {
+    local got
+    printf '%s\n' '---' "$2" '---' '' 'Body.' >"$f"
+    got="$(fm_get "$f" k)"
+    if [ "$got" = "$3" ]; then pass "fm_get: $1"; else fail "fm_get: $1" "expected [$3], got [$got]"; fi
+  }
+  fm_case "a plain scalar" 'k: true' 'true'
+  fm_case "a trailing comment is dropped" 'k: true # note' 'true'
+  fm_case "...after a tab too" $'k: 2026-11-01T00:00:00Z\t# scheduled' '2026-11-01T00:00:00Z'
+  fm_case "a key with only a comment is empty" 'k:   # ledger' ''
+  fm_case "a # inside a word is kept" 'k: C#' 'C#'
+  fm_case "a # after a slash is kept" 'k: https://e.com/#frag' 'https://e.com/#frag'
+  fm_case "a double-quoted # is kept" 'k: "C# is #1"' 'C# is #1'
+  fm_case "...and a comment after the quotes is dropped" 'k: "C# is #1"  # title' 'C# is #1'
+  fm_case "a single-quoted # is kept" "k: 'C# is #1' # title" 'C# is #1'
+  fm_case "an escaped quote does not end a double-quoted value" 'k: "say \"#1\" now" # c' 'say \#1\ now'
+  fm_case "an unterminated quoted value keeps its hash" 'k: "first line # still text' 'first line # still text'
+  fm_case "a flow list is returned as written" 'k: [a, b] # c' '[a, b] # c'
+}
+
 # --- awk-independent cases ---------------------------------------------------
 config_suite() {
   echo "── check-readability (config and doc) ──────────────────"
@@ -985,6 +1194,7 @@ for candidate in awk mawk gawk original-awk nawk "busybox awk"; do
 done
 
 config_suite
+frontmatter_suite
 path_suite
 for CUR_AWK in "${AWKS[@]}"; do
   suite
