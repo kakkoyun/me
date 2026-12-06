@@ -1,3 +1,3 @@
 Last successful automation smoke test.
-run: 46234420157
-sha: ec73fd04018283900050ebabb0b104bb192f6f2e
+run: 47618893772
+sha: eb814ae071a7f62ebea18a81cf19cc69c88b8d0f
