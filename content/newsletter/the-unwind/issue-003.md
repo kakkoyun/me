@@ -1,0 +1,143 @@
+---
+title: "The Unwind #3: Who checks the code"
+description: "A week of reading about TLA+, Lean and property-based testing, and what's left for us when code gets cheap to write."
+date: 2026-12-22T00:00:00Z
+publishDate: 2026-12-22T00:00:00Z
+draft: true
+aiAssisted:
+  - draft
+---
+
+On 1 December I highlighted 221 passages, nearly all of them circling
+one question: if agents write most of the code, who checks it? TLA+,
+Lean, property-based testing, mutation testing.
+
+[FILL: what kicked this off — why this question, why that week?]
+
+## Reading
+
+The optimistic case comes from Leonardo de Moura, who created Lean. In
+[When AI Writes the World's Software, Who Verifies It?](https://leodemoura.github.io/blog/2026/02/28/when-ai-writes-the-worlds-software.html)
+he argues that "verification, testing, and specification have always
+been the bottleneck, not implementation," and that testing and proof do
+different jobs: "testing provides confidence. Proof provides a
+guarantee." His shortcut: "an inefficient program that is obviously
+correct can serve as its own specification." You and the model write
+the slow, obvious version, the model writes the fast one, and a small
+trusted kernel checks that the two are equivalent. Martin Kleppmann
+makes the same bet in
+[Prediction: AI will make formal verification go mainstream](https://martin.kleppmann.com/2025/12/08/ai-formal-verification.html):
+LLMs are getting good at writing proof scripts as well as
+implementation code. De Moura has an interest in the answer, and he
+says so.
+
+Hillel Wayne's
+[What TLA+ can and can't check](https://buttondown.com/hillelwayne/archive/what-tla-can-and-cant-check/)
+pulls in the other direction. "If you don't know how to represent your
+property as a logical formula, then TLA+ can't help you. Nor can any
+formal method." TLA+ can't express a property over two steps, like
+delete followed by undo, or one that compares two behaviors, like
+energy-saving mode always using less power than normal mode. Alperen
+Keles, in [Verifiability is the limit](https://alperenkeles.com/posts/verifiability-is-the-limit/),
+says it more bluntly: LLMs can take over writing code, but "the
+verification process cannot be offloaded, only pushed up to a different
+layer."
+
+[FILL: your take — does cheap code make verification the job, or is Keles right that it only moves the problem up a layer?]
+
+Luke Okraszewski's
+[Property Based Thinking](https://goteleport.com/blog/property-based-thinking/)
+on the Teleport blog is the practical one. It splits properties into
+two kinds: formal properties describe how the whole system behaves
+over time, and PBT properties describe how a function's input relates
+to its output. He walks through invariants, postconditions,
+metamorphic, inductive and model-based properties, using Go examples
+like a hand-rolled `sync.Mutex`. His conclusion: "tooling is not the
+challenging part of thinking in properties." He also argues you should
+pick the properties at design time, because retrofitting them onto an
+existing system is much harder.
+
+Then there's the Go angle. Hillel's older
+[Finding Goroutine Bugs with TLA+](https://www.hillelwayne.com/post/tla-golang/)
+models a 20-line Go deadlock in PlusCal: "about 75 lines of
+specification to test 20 lines of Go code," with over half of it
+channel logic that can be reused. He ends by suggesting Spin might fit
+Go channels better than TLA+. A. Jesse Jiryu Davis's
+[Intro to TLA+ for the LLM Era](https://emptysqua.re/blog/intro-to-tla-plus-for-the-llm-era/)
+deals with the usual first objection, that the syntax is hostile:
+"frontier LLMs can generate TLA+ easily," but it's still your job to
+define what "correct" means.
+
+[FILL: did you try any of this on real Go code — a spec, a rapid state-machine test, anything? One line on what happened.]
+
+Two of the most-highlighted pieces in the pile are from my employer's
+engineering blog.
+[Ephyra](https://www.datadoghq.com/blog/ai/agentic-property-based-testing-with-ephyra/)
+is an open source property-based testing library: engineers define the
+properties and coding agents improve the generators. It surfaced "a
+24-year-old memory-safety bug in OCaml, a 21-year-old exponential
+parsing bug in PostgreSQL, and a 13-year-old database corruption in
+SQLite."
+[FETCh](https://www.datadoghq.com/blog/engineering/continuous-formal-spec-validation/)
+turns TLA+ specs into runtime monitors that read production telemetry,
+to answer "how do you know when a specification has drifted away from
+the system it was meant to describe?"
+
+[FILL: comfortable featuring employer posts here? If not, cut this paragraph and move both links to Loose ends or drop them.]
+
+## Building
+
+Most of the building since [issue #2](/newsletter/the-unwind/issue-002/)
+went into the site and the stage. In October I cross-posted
+[Hooking into the Go Toolchain](/posts/hooking-into-the-go-toolchain/),
+which covers what `go build -toolexec` lets you time, rewrite and
+instrument. I also wrote
+[Parkinson's Law in Reverse](/posts/parkinsons-law-in-reverse/), about
+running a garbage collector over my own work before a team change. The
+Go benchmarks and Go instrumentation article sets went live on
+5 October and now live as
+[reference notes](/notes/resources/documentation/go/benchmarks/quickstart).
+
+In early November I gave both talks at GoLab in Bologna:
+[Instrument Go Without Changing a Single Line](/talks/instrument-go-without-changing-a-single-line-golab-2026/)
+and
+[Why Your Go Benchmarks Are Lying](/talks/why-your-go-benchmarks-are-lying-golab-2026/).
+
+Around the end of November the site picked up an ADHD-friendly reading
+surface: TL;DR boxes, a reading-progress bar, highlighter marks, and a
+CI readability gate that blocks posts that are hard to skim. Thirteen
+older posts got TL;DRs and splits to get out of the readability
+baseline. It's the practical follow-up to
+[the ADHD post](/posts/adhd-new-world/).
+
+[FILL: one or two lines on GoLab (how did the talks land?), plus anything you built since 2 October that isn't on the site]
+
+## Quoted
+
+> We didn't skip the hard work, we did the hard work in a different
+> place.
+
+From Hugo Venturini's
+[Treat Agent Output Like Compiler Output](https://skiplabs.io/blog/codegen_as_compiler),
+on why nobody reviews compiled binaries, and what it would take to earn
+the same trust in agent output.
+
+[FILL: one-line reaction]
+
+## Loose ends
+
+Jaana Dogan's [Systems research is the job](https://rakyll.org/systems-research/)
+says "we're back in a period where everything has to be built again."
+Joshua Barretto's
+[The importance of understanding what the fuck is going on](https://blog.jsbarretto.com/post/understanding)
+is about not sliding into mysticism with a large codebase. David
+MacIver's [Hypothesis, Antithesis, synthesis](https://antithesis.com/blog/2026/hegel/)
+introduces Hegel, Hypothesis-quality property-based testing for other
+languages, with a Go version promised. Anthropic's
+[Finding bugs across the Python ecosystem with Claude and property-based testing](https://www.anthropic.com/research/property-based-testing)
+walks through an agent reading the code, proposing properties, and
+then asking itself whether a failure is a real bug. And Shraddha
+Agrawal's
+[Cgo's pointer check is all over the place](https://theconsensus.dev/p/2026/11/15/cgos-pointer-check.html)
+is the Go-shaped, concrete one: when cgo can't rule out a nested
+pointer, it adds a runtime check.
