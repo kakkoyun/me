@@ -12,7 +12,9 @@ On 1 December I highlighted 221 passages, nearly all of them circling
 one question: if agents write most of the code, who checks it? TLA+,
 Lean, property-based testing, mutation testing.
 
-[FILL: what kicked this off — why this question, why that week?]
+It was R&D week, and I spent it on verification and validation. Most
+of my coding is agentic now, and reviewing it keeps getting harder. I
+need stronger checks than reading the diff.
 
 ## Reading
 
@@ -43,7 +45,11 @@ says it more bluntly: LLMs can take over writing code, but "the
 verification process cannot be offloaded, only pushed up to a different
 layer."
 
-[FILL: your take — does cheap code make verification the job, or is Keles right that it only moves the problem up a layer?]
+I liked the ideas behind Keles's post. The approach makes checking
+cheaper, and I tried [FILL: name and link the tool]: it works wonders
+for the uninitiated. So yes, verification is the job. Runtime checks in
+production, tests, or plain checking of the sheer volume of output we
+produce: whichever form it takes, verification is the job.
 
 Luke Okraszewski's
 [Property Based Thinking](https://goteleport.com/blog/property-based-thinking/)
@@ -68,7 +74,8 @@ deals with the usual first objection, that the syntax is hostile:
 "frontier LLMs can generate TLA+ easily," but it's still your job to
 define what "correct" means.
 
-[FILL: did you try any of this on real Go code — a spec, a rapid state-machine test, anything? One line on what happened.]
+I haven't tried any of this on real Go code yet. I am building a tool
+that combines several of these, though.
 
 Two of the most-highlighted pieces in the pile are from my employer's
 engineering blog.
@@ -82,8 +89,6 @@ SQLite."
 turns TLA+ specs into runtime monitors that read production telemetry,
 to answer "how do you know when a specification has drifted away from
 the system it was meant to describe?"
-
-[FILL: comfortable featuring employer posts here? If not, cut this paragraph and move both links to Loose ends or drop them.]
 
 ## Building
 
@@ -102,6 +107,9 @@ In early November I gave both talks at GoLab in Bologna:
 [Instrument Go Without Changing a Single Line](/talks/instrument-go-without-changing-a-single-line-golab-2026/)
 and
 [Why Your Go Benchmarks Are Lying](/talks/why-your-go-benchmarks-are-lying-golab-2026/).
+GoLab was amazing, and I don't know why I skipped it in earlier years.
+My one sadness is that the talks weren't recorded, and I gave two of
+them. The slides and speaker notes on the talk pages will have to do.
 
 Around the end of November the site picked up an ADHD-friendly reading
 surface: TL;DR boxes, a reading-progress bar, highlighter marks, and a
@@ -109,8 +117,6 @@ CI readability gate that blocks posts that are hard to skim. Thirteen
 older posts got TL;DRs and splits to get out of the readability
 baseline. It's the practical follow-up to
 [the ADHD post](/posts/adhd-new-world/).
-
-[FILL: one or two lines on GoLab (how did the talks land?), plus anything you built since 2 October that isn't on the site]
 
 ## Quoted
 
@@ -122,7 +128,11 @@ From Hugo Venturini's
 on why nobody reviews compiled binaries, and what it would take to earn
 the same trust in agent output.
 
-[FILL: one-line reaction]
+Compilers are deterministic and battle-tested. Sorry, but it will take
+me ages to trust agent output at that level. As an industry we have a
+long way to go. I think we'll get there someday, but like a compiler's
+optimization passes, we might need several passes over the raw output
+first. Agents don't produce simple solutions.
 
 ## Loose ends
 
