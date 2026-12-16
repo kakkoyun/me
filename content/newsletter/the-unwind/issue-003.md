@@ -2,7 +2,7 @@
 title: "The Unwind #3: Who checks the code"
 description: "A week of reading about TLA+, Lean and property-based testing, and what's left for us when code gets cheap to write."
 date: 2026-12-17T00:00:00Z
-publishDate: 2026-17-22T00:00:00Z
+publishDate: 2026-12-17T00:00:00Z
 aiAssisted:
   - draft
 ---
@@ -46,7 +46,7 @@ layer."
 
 I liked the ideas behind Keles's post. The approach makes checking
 cheaper, and I tried [FILL: name and link the tool]: it works wonders
-for the uninitiated. So yes, verification is the job. Runtime checks in
+for the uninitiated. Yes, verification is the job. Runtime checks in
 production, tests, or plain checking of the sheer volume of output we
 produce: whichever form it takes, verification is the job.
 
