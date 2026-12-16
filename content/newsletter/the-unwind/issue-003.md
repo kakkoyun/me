@@ -1,9 +1,8 @@
 ---
 title: "The Unwind #3: Who checks the code"
 description: "A week of reading about TLA+, Lean and property-based testing, and what's left for us when code gets cheap to write."
-date: 2026-12-22T00:00:00Z
-publishDate: 2026-12-22T00:00:00Z
-draft: true
+date: 2026-12-17T00:00:00Z
+publishDate: 2026-17-22T00:00:00Z
 aiAssisted:
   - draft
 ---
