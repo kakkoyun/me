@@ -91,21 +91,21 @@ the system it was meant to describe?"
 
 ## Building
 
-Most of the building since [issue #2](/newsletter/the-unwind/issue-002/)
+Most of the building since [issue #2](https://kakkoyun.me/newsletter/the-unwind/issue-002/)
 went into the site and the stage. In October I cross-posted
-[Hooking into the Go Toolchain](/posts/hooking-into-the-go-toolchain/),
+[Hooking into the Go Toolchain](https://kakkoyun.me/posts/hooking-into-the-go-toolchain/),
 which covers what `go build -toolexec` lets you time, rewrite and
 instrument. I also wrote
-[Parkinson's Law in Reverse](/posts/parkinsons-law-in-reverse/), about
+[Parkinson's Law in Reverse](https://kakkoyun.me/posts/parkinsons-law-in-reverse/), about
 running a garbage collector over my own work before a team change. The
 Go benchmarks and Go instrumentation article sets went live on
 5 October and are now
 [reference notes](https://kakkoyun.me/notes/resources/documentation/go/benchmarks/quickstart).
 
 In early November I gave both talks at GoLab in Bologna:
-[Instrument Go Without Changing a Single Line](/talks/instrument-go-without-changing-a-single-line-golab-2026/)
+[Instrument Go Without Changing a Single Line](https://kakkoyun.me/talks/instrument-go-without-changing-a-single-line-golab-2026/)
 and
-[Why Your Go Benchmarks Are Lying](/talks/why-your-go-benchmarks-are-lying-golab-2026/).
+[Why Your Go Benchmarks Are Lying](https://kakkoyun.me/talks/why-your-go-benchmarks-are-lying-golab-2026/).
 GoLab was amazing, and I don't know why I skipped it in earlier years.
 My one sadness is that the talks weren't recorded, and I gave two of
 them. The slides and speaker notes on the talk pages will have to do.
@@ -115,7 +115,7 @@ surface: TL;DR boxes, a reading-progress bar, highlighter marks, and a
 CI readability gate that blocks posts that are hard to skim. Thirteen
 older posts got TL;DRs and splits to get out of the readability
 baseline. It's the practical follow-up to
-[the ADHD post](/posts/adhd-new-world/).
+[the ADHD post](https://kakkoyun.me/posts/adhd-new-world/).
 
 ## Quoted
 

@@ -20,6 +20,13 @@
      entries (see the description-handling branch below) so they
      don't splat full issue bodies into the digest.
 
+  3. Run every piece of item HTML (.Content and .Summary) through
+     layouts/partials/functions/absolute-urls.html. Hakanai mails the
+     per-publication feed verbatim, and a root-relative href="/x/" has
+     no host in an email: Gmail rewrote every internal link in The
+     Unwind #3 to http:///x/. scripts/check-feed-links.sh, run by
+     scripts/verify-build.sh, fails the build if one slips back in.
+
   The template otherwise mirrors PaperMod's upstream output.
 */ -}}
 {{- $authorEmail := "" }}
@@ -122,12 +129,12 @@
              digest summary-only via {{description}} while generic RSS
              readers see full text consistently across all sections. */ -}}
       {{- if and (eq .Section "newsletter") (not $.IsHome) }}
-      <description>{{ (printf "<![CDATA[%s]]>" .Content) | safeHTML }}</description>
+      <description>{{ (printf "<![CDATA[%s]]>" (partial "functions/absolute-urls.html" .Content)) | safeHTML }}</description>
       {{- else }}
-      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ .Summary | html }}{{ end -}}</description>
+      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ partial "functions/absolute-urls.html" .Summary | html }}{{ end -}}</description>
       {{- end }}
       {{- if and site.Params.ShowFullTextinRSS .Content }}
-      <content:encoded>{{ (printf "<![CDATA[%s]]>" .Content) | safeHTML }}</content:encoded>
+      <content:encoded>{{ (printf "<![CDATA[%s]]>" (partial "functions/absolute-urls.html" .Content)) | safeHTML }}</content:encoded>
       {{- end }}
     </item>
     {{- end }}

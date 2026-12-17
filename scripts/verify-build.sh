@@ -74,6 +74,15 @@ if ! bash "$(dirname "${BASH_SOURCE[0]}")/check-image-sizes.sh" "$PUBLIC_DIR"; t
   fail "unsized images in $PUBLIC_DIR (see above)"
 fi
 
+# 10. No feed may carry a root-relative URL. Feed HTML is mailed (Hakanai) and
+# imported (Substack) off-site, where href="/posts/x/" has no host; Gmail turned
+# every internal link in The Unwind #3's email into http:///posts/x/. Delegated
+# for the same reason as #9: its own unit tests live in
+# scripts/test-check-feed-links.sh.
+if ! bash "$(dirname "${BASH_SOURCE[0]}")/check-feed-links.sh" "$PUBLIC_DIR"; then
+  fail "root-relative URLs in feeds under $PUBLIC_DIR (see above)"
+fi
+
 if [ "$ERRORS" -gt 0 ]; then
   echo ""
   echo "FAILED: $ERRORS check(s) failed"
