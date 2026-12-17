@@ -383,6 +383,7 @@ test: require-runtime
 	@bash scripts/test-check-live-headers.sh
 	@bash scripts/test-check-repo-access.sh
 	@bash scripts/test-check-image-sizes.sh
+	@bash scripts/test-check-feed-links.sh
 	@bash scripts/test-lighthouse-summary.sh
 	@bash scripts/test-check-readability.sh
 	@bash scripts/test-readability-nudge.sh
