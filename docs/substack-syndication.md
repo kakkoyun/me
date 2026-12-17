@@ -32,7 +32,11 @@ for a Substack importer limitation:
 
 1. **Absolute URLs.** Substack does not re-host root-relative images
    (`/uploads/...`) or resolve relative internal links. The template absolutises
-   every `href`/`src`/`srcset` against `https://kakkoyun.me`.
+   every `href`/`src`/`srcset` against `https://kakkoyun.me` through
+   `layouts/partials/functions/absolute-urls.html`. The generic feeds now share
+   that partial (an emailed newsletter has the same problem), so this one is no
+   longer unique to `/substack.xml`, and `scripts/check-feed-links.sh` guards
+   all of them.
 2. **Original-post backlink.** Each post body starts with an italic
    "Originally published at kakkoyun.me" link to the canonical URL.
 3. **SEO attribution.** Substack supports **no** canonical tag (neither automatic

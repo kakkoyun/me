@@ -86,23 +86,11 @@
       <pubDate>{{ .PublishDate.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
       {{- with $authorEmail }}<author>{{ . }}{{ with $authorName }} ({{ . }}){{ end }}</author>{{ end }}
       <guid>{{ .Permalink }}</guid>
-      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ .Summary | html }}{{ end -}}</description>
+      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ partial "functions/absolute-urls.html" .Summary | html }}{{ end -}}</description>
       {{- /* Absolutise root-relative URLs so Substack can fetch images and
-             internal links resolve. Go regexp (RE2) has no lookbehind, so each
-             pass anchors on the attribute name (or an srcset descriptor) to
-             stay scoped to URLs and skip body text. `/[^/"]` deliberately
-             excludes protocol-relative `//host` URLs (and bare `/`).
-
-             href / src / srcset each get their own pass so a tag bearing more
-             than one of them is fully covered (the render hook actually emits
-             <source srcset> and <img src> as separate tags, but raw HTML in a
-             post could combine them). Those passes catch the first URL token of
-             each attribute; the final sweep then absolutises the remaining
-             comma-separated candidates of a responsive srcset list. It anchors
-             on the preceding `NNNw`/`Nx` descriptor that Hugo's render-image
-             hook always emits, so it cannot touch a `, /path` sitting inside a
-             code block. The sweep is idempotent (absolutised URLs no longer
-             start with `/`); one pass suffices, the loop is belt-and-suspenders. */ -}}
+             internal links resolve: layouts/partials/functions/absolute-urls.html,
+             called once the code blocks, sidenotes and tooltips below are
+             flattened. */ -}}
       {{- $c := .Content }}
       {{- /* Flatten Hugo/chroma syntax-highlighted code blocks. With lineNos
              on, chroma renders each block as a line-number <table> wrapped in
@@ -124,12 +112,7 @@
       {{- $c = $c | replaceRE `(?s)<span class="sidenote-ref"[^>]*>.*?</span>` "" }}
       {{- $c = $c | replaceRE `(?s)<aside class="sidenote[^>]*>.*?<span class="sidenote-content">(.*?)</span>.*?</aside>` ` (<em>${1}</em>)` }}
       {{- $c = $c | replaceRE `(?s)<span class="tooltip"[^>]*>\s*<span class="tooltip-term"[^>]*>(.*?)</span>\s*<span role="tooltip"[^>]*>(.*?)</span>\s*</span>` `${1} (${2})` }}
-      {{- $c = $c | replaceRE `(<[^>]+\shref=")(/[^/"][^"]*)` (printf `${1}%s${2}` $base) }}
-      {{- $c = $c | replaceRE `(<[^>]+\ssrc=")(/[^/"][^"\s,]*)` (printf `${1}%s${2}` $base) }}
-      {{- $c = $c | replaceRE `(<[^>]+\ssrcset=")(/[^/"][^"\s,]*)` (printf `${1}%s${2}` $base) }}
-      {{- range seq 3 }}
-      {{- $c = $c | replaceRE `([0-9][wx],\s*)(/[^/"][^"\s,]*)` (printf `${1}%s${2}` $base) }}
-      {{- end }}
+      {{- $c = partial "functions/absolute-urls.html" $c }}
       {{- $orig := printf `<p><em>Originally published at <a href="%s">kakkoyun.me</a>.</em></p>` .Permalink }}
       {{- /* Hugo keeps the cover image in frontmatter, not the body, so Substack
              imports would have no header image. Prepend it (absolutised) as the

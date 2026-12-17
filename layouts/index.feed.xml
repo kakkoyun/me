@@ -70,11 +70,10 @@
       <pubDate>{{ .PublishDate.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
       {{- with $authorEmail }}<author>{{ . }}{{ with $authorName }} ({{ . }}){{ end }}</author>{{ end }}
       <guid>{{ .Permalink }}</guid>
-      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ .Summary | html }}{{ end -}}</description>
+      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ partial "functions/absolute-urls.html" .Summary | html }}{{ end -}}</description>
       {{- /* Absolutise root-relative URLs so the consumer can fetch images and
-             internal links resolve. Same passes and same rationale as
-             layouts/index.substack.xml — see the comment there for the details
-             of each pass. */ -}}
+             internal links resolve: layouts/partials/functions/absolute-urls.html,
+             the same partial the substack feed uses. */ -}}
       {{- $c := .Content }}
       {{- /* Flatten Hugo/chroma syntax-highlighted code blocks into a clean
              <pre><code>, dropping the line-number tables and inline styles.
@@ -89,12 +88,7 @@
       {{- $c = $c | replaceRE `(?s)<span class="sidenote-ref"[^>]*>.*?</span>` "" }}
       {{- $c = $c | replaceRE `(?s)<aside class="sidenote[^>]*>.*?<span class="sidenote-content">(.*?)</span>.*?</aside>` ` (<em>${1}</em>)` }}
       {{- $c = $c | replaceRE `(?s)<span class="tooltip"[^>]*>\s*<span class="tooltip-term"[^>]*>(.*?)</span>\s*<span role="tooltip"[^>]*>(.*?)</span>\s*</span>` `${1} (${2})` }}
-      {{- $c = $c | replaceRE `(<[^>]+\shref=")(/[^/"][^"]*)` (printf `${1}%s${2}` $base) }}
-      {{- $c = $c | replaceRE `(<[^>]+\ssrc=")(/[^/"][^"\s,]*)` (printf `${1}%s${2}` $base) }}
-      {{- $c = $c | replaceRE `(<[^>]+\ssrcset=")(/[^/"][^"\s,]*)` (printf `${1}%s${2}` $base) }}
-      {{- range seq 3 }}
-      {{- $c = $c | replaceRE `([0-9][wx],\s*)(/[^/"][^"\s,]*)` (printf `${1}%s${2}` $base) }}
-      {{- end }}
+      {{- $c = partial "functions/absolute-urls.html" $c }}
       {{- /* Cover image prepended as the first image, so a consumer that picks
              a featured image finds one: Hugo keeps the cover in frontmatter,
              not the body. */ -}}
