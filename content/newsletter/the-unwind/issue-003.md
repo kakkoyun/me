@@ -45,7 +45,7 @@ verification process cannot be offloaded, only pushed up to a different
 layer."
 
 I liked the ideas behind Keles's post. The approach makes checking
-cheaper, and I tried [FILL: name and link the tool]: it works wonders
+cheaper, and I tried [Ephyra](https://github.com/datadog-labs/ephyra): it works wonders
 for the uninitiated. Yes, verification is the job. Runtime checks in
 production, tests, or plain checking of the sheer volume of output we
 produce: whichever form it takes, verification is the job.
@@ -99,7 +99,7 @@ instrument. I also wrote
 [Parkinson's Law in Reverse](/posts/parkinsons-law-in-reverse/), about
 running a garbage collector over my own work before a team change. The
 Go benchmarks and Go instrumentation article sets went live on
-5 October and now live as
+5 October and are now
 [reference notes](/notes/resources/documentation/go/benchmarks/quickstart).
 
 In early November I gave both talks at GoLab in Bologna:
