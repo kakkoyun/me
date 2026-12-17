@@ -69,35 +69,68 @@ REPORT=$(
   awk -v SQ="'" '
     BEGIN {
       WS = "[ \t\r\n]"
-      ATTR = WS "(href|src|srcset)="
+      ATTR = WS "(href|src)="
       # Inside CDATA: a literal quote, then "/" and anything but a second "/"
       # or the closing quote.
       RAW = ATTR "[\"" SQ "]/[^/\"" SQ "]"
       # Outside CDATA: literal or entity-escaped quotes.
       ESC = ATTR "([\"" SQ "]|&#34;|&quot;|&#39;|&#x27;)/[^/\"" SQ "&]"
-      # Later candidates of a responsive srcset list ("480w, /b.webp").
-      SRCSET = "[0-9][wx]," WS "*/[^/\"" SQ " \t\r\n,]"
+      # srcset holds a comma-separated list, so its values are parsed rather
+      # than pattern-matched: every candidate is checked, and only inside a
+      # real srcset attribute, never in text such as "480w, /b.webp" in a
+      # code sample. Inside CDATA a real attribute has a literal quote;
+      # outside, the quote may also be entity-escaped.
+      NQ_IN = split("\"|" SQ, Q_IN, "|")
+      NQ_OUT = split("\"|" SQ "|&#34;|&quot;|&#39;|&#x27;", Q_OUT, "|")
     }
-    function scan(t, re, file,    ctx, from) {
+    function hit(file, t, at, len,    ctx, from) {
+      from = at - 24
+      if (from < 1) from = 1
+      ctx = substr(t, from, len + 48)
+      gsub(/[\r\n\t]+/, " ", ctx)
+      print file "\t" ctx
+    }
+    function scan(t, re, file) {
       while (match(t, re)) {
-        from = RSTART - 24
-        if (from < 1) from = 1
-        ctx = substr(t, from, RLENGTH + 48)
-        gsub(/[\r\n\t]+/, " ", ctx)
-        print file "\t" ctx
+        hit(file, t, RSTART, RLENGTH)
         t = substr(t, RSTART + RLENGTH)
+      }
+    }
+    # scan_srcset <text> <quote list> <count> <file>: for each srcset="..." in
+    # the text, written with any of the given quote forms, report every
+    # candidate URL that starts with a single "/".
+    function scan_srcset(t, qs, nq, file,    k, q, rest, end, val, nc, cand, c, u) {
+      for (k = 1; k <= nq; k++) {
+        q = qs[k]
+        rest = t
+        while (match(rest, WS "srcset=" q)) {
+          rest = substr(rest, RSTART + RLENGTH)
+          end = index(rest, q)
+          if (end == 0) break
+          val = substr(rest, 1, end - 1)
+          nc = split(val, cand, ",")
+          for (c = 1; c <= nc; c++) {
+            u = cand[c]
+            sub(/^[ \t\r\n]+/, "", u)
+            sub(/[ \t\r\n].*/, "", u)
+            if (u ~ /^\/[^\/]/) print file "\tsrcset=" q "... " u " ..." q
+          }
+          rest = substr(rest, end + length(q))
+        }
       }
     }
     function check(file, buf,    n, parts, i, j, inside, outside) {
       n = split(buf, parts, /<!\[CDATA\[/)
       scan(parts[1], ESC, file)
+      scan_srcset(parts[1], Q_OUT, NQ_OUT, file)
       for (i = 2; i <= n; i++) {
         j = index(parts[i], "]]>")
         if (j == 0) { inside = parts[i]; outside = "" }
         else { inside = substr(parts[i], 1, j - 1); outside = substr(parts[i], j + 3) }
         scan(inside, RAW, file)
-        scan(inside, SRCSET, file)
+        scan_srcset(inside, Q_IN, NQ_IN, file)
         scan(outside, ESC, file)
+        scan_srcset(outside, Q_OUT, NQ_OUT, file)
       }
     }
     FNR == 1 && NR > 1 { check(prev, buf); buf = "" }

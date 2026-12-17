@@ -86,6 +86,35 @@ feed index.xml '<content:encoded><![CDATA[<source srcset="https://kakkoyun.me/a_
 assert_rc "root-relative later srcset candidate fails" 1 "$(rc_of)"
 
 reset
+feed index.xml '<content:encoded><![CDATA[<source srcset="/a_480.webp 480w, https://kakkoyun.me/a_800.webp 800w">]]></content:encoded>'
+assert_rc "root-relative first srcset candidate fails" 1 "$(rc_of)"
+
+reset
+feed index.xml '<content:encoded><![CDATA[<source srcset="https://kakkoyun.me/a_480.webp 480w, https://kakkoyun.me/a_800.webp 800w">]]></content:encoded>'
+assert_rc "all-absolute srcset passes" 0 "$(rc_of)"
+
+reset
+feed index.xml '<description>&lt;source srcset=&#34;https://kakkoyun.me/a_480.webp 480w, /a_800.webp 800w&#34;&gt;</description>'
+assert_rc "root-relative later srcset candidate in an escaped description fails" 1 "$(rc_of)"
+
+reset
+feed index.xml '<description>&lt;source srcset="https://kakkoyun.me/a_480.webp 480w, /a_800.webp 800w"&gt;</description>'
+assert_rc "root-relative later srcset candidate after minifier unwrap fails" 1 "$(rc_of)"
+
+reset
+feed index.xml '<content:encoded><![CDATA[<pre><code>widths: 480w, /a_800.webp 800w</code></pre>]]></content:encoded>'
+assert_rc "srcset-like text in a code sample (not an attribute) passes" 0 "$(rc_of)"
+
+reset
+feed index.xml '<content:encoded><![CDATA[<pre><code>&lt;img srcset=&quot;/a.webp 1x, /b.webp 2x&quot;&gt;</code></pre>]]></content:encoded>'
+assert_rc "escaped srcset attribute in a code sample passes" 0 "$(rc_of)"
+
+reset
+feed index.xml '<content:encoded><![CDATA[<source srcset="/a_480.webp 480w, /a_800.webp 800w">]]></content:encoded>'
+rc_of >/dev/null
+if grep -q '^FAIL: 2 root-relative URL(s) in 1 feed(s)' "$TMP/out"; then pass "each relative srcset candidate is counted"; else fail "each relative srcset candidate is counted" "FAIL: 2 ... in 1 feed(s)" "$(head -1 "$TMP/out")"; fi
+
+reset
 feed index.xml '<description>&lt;p&gt;See &lt;a href=&#34;/posts/x/&#34;&gt;x&lt;/a&gt;&lt;/p&gt;</description>'
 assert_rc "root-relative href in an escaped description fails" 1 "$(rc_of)"
 
