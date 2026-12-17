@@ -100,7 +100,7 @@ instrument. I also wrote
 running a garbage collector over my own work before a team change. The
 Go benchmarks and Go instrumentation article sets went live on
 5 October and are now
-[reference notes](/notes/resources/documentation/go/benchmarks/quickstart).
+[reference notes](https://kakkoyun.me/notes/resources/documentation/go/benchmarks/quickstart).
 
 In early November I gave both talks at GoLab in Bologna:
 [Instrument Go Without Changing a Single Line](/talks/instrument-go-without-changing-a-single-line-golab-2026/)
