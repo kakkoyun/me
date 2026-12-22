@@ -1,0 +1,7 @@
+{{- /*
+  Home feed (/index.xml). This file must exist: without a home template named
+  for the RSS format, Hugo renders /index.xml with another home XML template
+  (index.feed.xml, or index.substack.xml), which drops posts, talks and
+  newsletter issues. scripts/verify-build.sh checks the result.
+*/ -}}
+{{- partial "feeds/rss.xml" . -}}
