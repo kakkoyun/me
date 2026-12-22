@@ -83,6 +83,14 @@ if ! bash "$(dirname "${BASH_SOURCE[0]}")/check-feed-links.sh" "$PUBLIC_DIR"; th
   fail "root-relative URLs in feeds under $PUBLIC_DIR (see above)"
 fi
 
+# 11. /index.xml must be the home feed. When Hugo finds no home template for the
+# RSS format it silently renders another home XML template there instead: from
+# 2026-11-09 /index.xml was a copy of the promotion feed, without newsletter
+# issues, talks and `promote: false` posts. A feed's self link names the feed.
+if ! grep -qE '<atom:link href="?[^" ]*/index\.xml"? rel="?self' "$PUBLIC_DIR/index.xml"; then
+  fail "index.xml is missing or is not the home feed (its self link is not /index.xml); see layouts/index.rss.xml"
+fi
+
 if [ "$ERRORS" -gt 0 ]; then
   echo ""
   echo "FAILED: $ERRORS check(s) failed"
