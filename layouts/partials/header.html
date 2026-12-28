@@ -4,8 +4,20 @@
        name is a <p>, so each page keeps exactly one <h1>; and the light/dark
        toggle stays (Typo follows the OS only). The menu wraps on a phone, so
        there is no hamburger and no script here. PaperMod's footer script binds
-       #theme-toggle. */ -}}
+       #theme-toggle.
+
+       The homepage also gets the banner as a faded backdrop. It is emitted
+       here, outside <main>, because <main> is a positioned, column-wide box and
+       the backdrop spans the window. It is decoration, so a CSS background on
+       a hidden <div> rather than an <img>; the build makes it greyscale and
+       small. Styles: .home-banner in assets/css/extended/typo.css. */ -}}
 {{- $current := . -}}
+{{- if .IsHome }}
+{{- with resources.Get "img/banner.jpeg" }}
+{{- $banner := (. | images.Filter images.Grayscale).Resize "1500x webp q60" }}
+<div class="home-banner" aria-hidden="true" style="background-image: url({{ $banner.RelPermalink }})"></div>
+{{- end }}
+{{- end }}
 <header class="header">
   <p class="header-title"><a href="{{ "" | absLangURL }}" accesskey="h">{{ site.Params.label.text | default site.Title }}</a></p>
   <nav class="header-menu" aria-label="Main">

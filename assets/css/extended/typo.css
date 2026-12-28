@@ -179,6 +179,47 @@ body {
   font-size: 18px;
 }
 
+/* The banner, as a backdrop for the top half of the homepage. It fades out
+   before the first grey text (the topic counts), and a wash of the page colour
+   dims it behind the reading column, so the faces show at the sides and the
+   bio stays readable. Both strengths are here to tune. */
+.home-banner {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(50vh, 27rem);
+  background-position: 50% 30%;
+  background-size: cover;
+  opacity: 0.22;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent);
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+
+.home-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent calc(50% - 32rem),
+    var(--theme) calc(50% - 21rem),
+    var(--theme) calc(50% + 21rem),
+    transparent calc(50% + 32rem)
+  );
+  opacity: 0.65;
+}
+
+:root[data-theme="dark"] .home-banner {
+  opacity: 0.5;
+}
+
+@media print, (prefers-contrast: more) {
+  .home-banner {
+    display: none;
+  }
+}
+
 /* ---- 4. Index rows: date first, in a fixed column ----------------------- */
 
 .index-heading {
