@@ -1,0 +1,12 @@
+{{- /* Folds sidenotes and tooltips into plain prose, for the feeds: a reader or
+       an email has none of the CSS that positions them, so they would run into
+       the sentence. The superscript marker goes, a sidenote becomes a
+       parenthetical and a tooltip becomes "term (definition)".
+
+       Input: rendered HTML. Matches the markup of layouts/shortcodes/sidenote.html
+       and tooltip.html, so change them together. */ -}}
+{{- $c := . }}
+{{- $c = $c | replaceRE `(?s)<span class="sidenote-ref"[^>]*>.*?</span>` "" }}
+{{- $c = $c | replaceRE `(?s)\s*<span class="sidenote sidenote--[^>]*>.*?<span class="sidenote-content">(.*?)</span>\s*<a class="sidenote-back"[^>]*>.*?</a>\s*</span>` ` (<em>${1}</em>)` }}
+{{- $c = $c | replaceRE `(?s)<span class="tooltip"[^>]*>\s*<span class="tooltip-term"[^>]*>(.*?)</span>\s*<span role="tooltip"[^>]*>(.*?)</span>\s*</span>` `${1} (${2})` }}
+{{- return $c }}

@@ -116,6 +116,7 @@ actions read their version straight out of mise.toml.
 - `layouts/partials/functions/link-index.html` -- Site-wide internal-link index built by scanning `.RawContent` (markdown links + reference definitions). **Contract: call only as `partialCached "functions/link-index.html" site`** — never with variant args, never as plain `partial`. Deliberately NOT a render hook, so rendered HTML/feeds stay byte-identical to stock output
 - `layouts/partials/feeds/rss.xml` -- The generic RSS body, shared by `layouts/index.rss.xml` (home, `/index.xml`) and `layouts/_default/rss.xml` (sections and terms). **Keep `index.rss.xml`:** without it Hugo renders `/index.xml` with `index.feed.xml` or `index.substack.xml`, which drop content; `verify-build.sh` checks for that
 - `layouts/partials/functions/absolute-urls.html` -- Rewrites root-relative `href`/`src`/`srcset` in rendered HTML to absolute `https://kakkoyun.me/...` URLs. **Every feed runs its item HTML through it** (`rss.xml`, `index.substack.xml`, `index.feed.xml`, both `.Content` and `.Summary`), because feed HTML leaves the site: Hakanai mails the per-publication newsletter feed verbatim, and Gmail turned every relative link in The Unwind #3's email into `http:///x/`. `scripts/check-feed-links.sh` (in `verify-build.sh`) fails the build if a feed carries a root-relative URL again. Relative links in content stay fine; the feeds fix them on the way out
+- `layouts/partials/functions/fold-notes.html` -- Turns sidenotes and tooltips into parentheses for every feed. It matches the shortcodes' markup, so change them together
 - `layouts/partials/page-links.html` -- "Links to / Linked from" nav on posts/talks/newsletter singles, fed by the link index
 - `layouts/partials/tldr.html` -- TL;DR box from the optional `tldr` front matter list, rendered by `single.html` after the series nav and before the ToC. An `<aside>` named by a non-heading `<p>` label, so it stays out of the ToC; each item goes through `RenderString` (inline markdown)
 - `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: the highlighter marker (`<mark>`) and accent bold (`<strong>`), upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
@@ -147,7 +148,7 @@ Three rules:
 
 ### Custom Shortcodes
 
-- `{{< sidenote >}}content{{< /sidenote >}}` -- Tufte-style margin notes (params: `side`, `label`, `id`)
+- `{{< sidenote >}}content{{< /sidenote >}}` -- Tufte-style margin notes (params: `side`, `label`, `id`). Inline Markdown only: the note is a `<span>`, because a block element would end the paragraph it sits in
 - `{{< tooltip "Term" >}}definition{{< /tooltip >}}` -- CSS-only hover tooltips (params: `term`, `placement`)
 - Styles in `assets/css/extended/sidenotes-tooltips.css`
 
