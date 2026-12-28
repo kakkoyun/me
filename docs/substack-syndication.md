@@ -50,7 +50,8 @@ for a Substack importer limitation:
    alone).
 5. **Inlined sidenotes/tooltips.** `{{< sidenote >}}` becomes a parenthetical and
    `{{< tooltip >}}` becomes `term (definition)`, since Substack strips the
-   `<aside>`/class-scoped CSS that positions them.
+   class-scoped CSS that positions them. Shared by every feed:
+   `layouts/partials/functions/fold-notes.html`.
 6. **Cover image in the body.** The frontmatter cover image is prepended
    (absolutised) as the first image so Substack picks it up as the featured image.
 

@@ -82,12 +82,7 @@
       {{- $c = $c | replaceRE "(?s)<div class=\"highlight\">\\s*(<pre[^>]*>.*?</pre>)\\s*</div>" `${1}` }}
       {{- $c = $c | replaceRE `<pre[^>]*>` `<pre>` }}
       {{- $c = $c | replaceRE `<span style="[^"]*">` `<span>` }}
-      {{- /* Fold sidenotes and tooltips into plain prose, as in the substack
-             feed: consumers without the class-scoped CSS would render them as
-             stray text. */ -}}
-      {{- $c = $c | replaceRE `(?s)<span class="sidenote-ref"[^>]*>.*?</span>` "" }}
-      {{- $c = $c | replaceRE `(?s)<aside class="sidenote[^>]*>.*?<span class="sidenote-content">(.*?)</span>.*?</aside>` ` (<em>${1}</em>)` }}
-      {{- $c = $c | replaceRE `(?s)<span class="tooltip"[^>]*>\s*<span class="tooltip-term"[^>]*>(.*?)</span>\s*<span role="tooltip"[^>]*>(.*?)</span>\s*</span>` `${1} (${2})` }}
+      {{- $c = partial "functions/fold-notes.html" $c }}
       {{- $c = partial "functions/absolute-urls.html" $c }}
       {{- /* Cover image prepended as the first image, so a consumer that picks
              a featured image finds one: Hugo keeps the cover in frontmatter,

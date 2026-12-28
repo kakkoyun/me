@@ -25,16 +25,15 @@
 }
 .sidenote-back { font-size: 0.75em; margin-left: 0.5rem; text-decoration: none; color: var(--accent, #b45309); }
 
-/* Wide layout: float or position to the side */
-@media (min-width: 1100px) {
+/* Wide layout: in the margin, once both margins have room for 28ch. That
+   depends on the font: up to 280px a side next to the 672px column. */
+@media (min-width: 1280px) {
   .post-content, .content, .single .content { position: relative; }
   .sidenote { max-width: 24ch; position: absolute; }
   .sidenote--right { right: -28ch; }
   .sidenote--left { left: -28ch; }
   /* Provide a subtle transition if switching sides */
   .sidenote--left, .sidenote--right { transition: transform 0.15s ease, opacity 0.15s ease; }
-  /* Avoid collision when container too narrow */
-  .post-content p, .content p { position: relative; }
 }
 
 /* --- Tooltips --- */

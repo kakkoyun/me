@@ -129,12 +129,12 @@
              digest summary-only via {{description}} while generic RSS
              readers see full text consistently across all sections. */ -}}
       {{- if and (eq .Section "newsletter") (not $.IsHome) }}
-      <description>{{ (printf "<![CDATA[%s]]>" (partial "functions/absolute-urls.html" .Content)) | safeHTML }}</description>
+      <description>{{ (printf "<![CDATA[%s]]>" (partial "functions/absolute-urls.html" (partial "functions/fold-notes.html" .Content))) | safeHTML }}</description>
       {{- else }}
-      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ partial "functions/absolute-urls.html" .Summary | html }}{{ end -}}</description>
+      <description>{{ with .Description | html }}{{ . }}{{ else }}{{ partial "functions/absolute-urls.html" (partial "functions/fold-notes.html" .Summary) | html }}{{ end -}}</description>
       {{- end }}
       {{- if and site.Params.ShowFullTextinRSS .Content }}
-      <content:encoded>{{ (printf "<![CDATA[%s]]>" (partial "functions/absolute-urls.html" .Content)) | safeHTML }}</content:encoded>
+      <content:encoded>{{ (printf "<![CDATA[%s]]>" (partial "functions/absolute-urls.html" (partial "functions/fold-notes.html" .Content))) | safeHTML }}</content:encoded>
       {{- end }}
     </item>
     {{- end }}

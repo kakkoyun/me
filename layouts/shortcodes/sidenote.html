@@ -4,6 +4,10 @@ Usage:
 Optional named params:
   id: custom id suffix (for linking)
   label: override automatic number label
+The note is a <span>, not an <aside>: it sits inside a paragraph, where HTML
+allows no block element, and a browser ends the paragraph at one. For the same
+reason its text must be inline Markdown, a single paragraph.
+The feeds match this markup in layouts/partials/functions/fold-notes.html.
 Auto-numbering uses Page Scratch so numbers increment per page.
 */}}
 {{- $count := .Page.Scratch.Get "sidenoteCount" | default 0 -}}
@@ -29,8 +33,8 @@ Auto-numbering uses Page Scratch so numbers increment per page.
     {{- $side = "right" -}}
   {{- end -}}
 {{- end -}}
-<aside class="sidenote sidenote--{{ $side }}" id="{{ $id }}" role="note" aria-label="Sidenote {{ $label }} ({{ $side }} margin)">
+<span class="sidenote sidenote--{{ $side }}" id="{{ $id }}" role="note" aria-label="Sidenote {{ $label }} ({{ $side }} margin)">
   <span class="sidenote-label">{{ $label }}</span>
   <span class="sidenote-content">{{ .Inner | markdownify }}</span>
   <a class="sidenote-back" href="#ref-{{ $id }}" aria-label="Back to reference">↩</a>
-</aside>
+</span>
