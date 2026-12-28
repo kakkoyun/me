@@ -1,7 +1,7 @@
 /* Colour, type and measure: the base the other files in this directory build on.
 
    The look is the Typo theme's (https://github.com/tomfran/typo): ink on a
-   plain page, Literata for text and headings, Monaspace Argon for the menu,
+   plain page with one amber accent, Literata for text and headings, Monaspace Argon for the menu,
    dates and labels. config.yaml mounts its palette and fonts from themes/typo
    as 00-typo-palette.css and 00-typo-fonts.css; this file maps the site's
    tokens onto them for both themes, so a stylesheet that reads --primary or
@@ -28,9 +28,11 @@
      lightest step that clears 4.5:1 there with a little margin. */
   --secondary: rgb(112, 112, 112);
 
-  /* No accent hue. Links are ink with an underline, as in Typo. */
-  --accent: var(--primary);
-  --accent-soft: var(--secondary);
+  /* The one accent, for links, underlines, edge rules and the current menu
+     item. Text and titles stay ink. Each theme needs its own strength: at
+     least 4.5:1 on the page, the code panel and the admonition tints. */
+  --accent: #a84b08;
+  --accent-soft: color-mix(in srgb, var(--accent) 70%, var(--theme));
 
   /* Optimal measure: 42rem is 672px, about 70 characters. */
   --main-width: 42rem;
@@ -48,8 +50,7 @@
   --tertiary: var(--code-border-dark);
   --border: var(--code-border-dark);
   --code-bg: var(--code-background-dark);
-  --accent: var(--primary);
-  --accent-soft: var(--secondary);
+  --accent: #e09b4c;
 }
 
 body {

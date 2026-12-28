@@ -3,7 +3,7 @@
    list looks the same wherever a reader meets it.
 
    As in the Typo theme, the date comes first in a fixed column and titles are
-   underlined ink. The monospace labels are set in reading.css. */
+   ink with an accent underline. The monospace labels are set in reading.css. */
 
 .page-header h1 {
   font-size: 32px;
@@ -51,6 +51,15 @@
   margin-top: 0.5rem;
   font-size: 18px;
   line-height: 1.65;
+}
+
+.home-intro a {
+  color: var(--accent);
+  text-decoration-color: var(--accent-soft);
+}
+
+.home-intro a:hover {
+  text-decoration-color: currentColor;
 }
 
 .home-intro p + p {

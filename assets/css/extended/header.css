@@ -42,6 +42,10 @@
   text-decoration-color: currentColor;
 }
 
+.header-menu a[aria-current] {
+  color: var(--accent);
+}
+
 .header-menu [aria-current="page"] {
   font-weight: 700;
 }

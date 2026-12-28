@@ -49,5 +49,5 @@
 .post-content .admonition-title .admonition-icon { flex: 0 0 auto; }
 .post-content .admonition-content > :last-child { margin-bottom: 0; }
 
-/* Ink links, as everywhere else. */
+/* Accent links, as everywhere else. */
 .post-content .admonition a { color: var(--accent); }

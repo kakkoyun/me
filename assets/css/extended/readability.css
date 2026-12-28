@@ -38,7 +38,7 @@
 */
 
 :root {
-  /* The marker is the one colour in the text: an amber highlighter stroke,
+  /* The marker is an amber highlighter stroke, a wash of the accent,
      stronger here than in the dark theme so each reads as a pen on its own
      page. Three strengths, as a felt-tip lays ink down: --marker-faint where
      the pen lands and lifts, --marker-full through the stroke, --marker-tail
