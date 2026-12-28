@@ -17,6 +17,9 @@ when a change breaks one.
   and in the dark one (`:root[data-theme="dark"]`). That covers body text,
   links, `<mark>`, `<strong>`, the TL;DR box and admonitions. A colour change
   needs both themes checked.
+- One accent colour: `--accent` in `reading.css`, set once per theme, for links,
+  underlines and edge rules. Body text, headings and titles stay ink. A new
+  hard-coded hue outside the admonitions is a finding.
 - No new JavaScript without a stated reason. Prefer CSS: the reading progress
   bar is CSS-only. Any script stays small, loads only on the page that needs
   it and leaves the page usable without it.
