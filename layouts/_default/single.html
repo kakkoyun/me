@@ -6,8 +6,9 @@
           ToC/content, for posts that belong to a `series` taxonomy term.
        3. The page-links partial (incoming/outgoing internal links) renders
           after the tags, before the newsletter form.
-       4. A `.post-kicker` line (category · series) sits above the title,
-          styled by assets/css/extended/fragments.css.
+       4. A `.post-kicker` line (category · series, both links) sits above the
+          title, styled by assets/css/extended/fragments.css. The related
+          partial ("Keep reading") renders before page-links.
        5. The tldr partial (front matter `tldr` list) renders after the
           series-nav, before the ToC.
        6. An empty `.reading-progress` element precedes `.post-content`:
@@ -24,8 +25,8 @@
     {{- $series := .GetTerms "series" }}
     {{- if and (not (.Param "hideMeta")) (or $cats $series) }}
     <div class="post-kicker">
-      {{- with $cats }}{{ (index . 0).LinkTitle }}{{ end -}}
-      {{- with $series }}{{ if $cats }} · {{ end }}Series: {{ (index . 0).LinkTitle }}{{ end -}}
+      {{- with $cats }}{{ with index . 0 }}<a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}{{ end -}}
+      {{- with $series }}{{ if $cats }} · {{ end }}Series: {{ with index . 0 }}<a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}{{ end -}}
     </div>
     {{- end }}
     <h1 class="post-title entry-hint-parent">
@@ -82,6 +83,7 @@
     {{- end }}
   </ul>
   {{- end }}
+  {{- partial "related.html" . }}
   {{- partial "page-links.html" . }}
 
   {{- partial "extend_post_content.html" . }}

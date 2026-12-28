@@ -19,6 +19,15 @@
 # directory, so the old path 404'd while sitemap.xml still advertised it.
 /tags/.net  /tags/dotnet/  301
 
+# Lists are no longer paginated; every entry is on the first page.
+/page/*                  /             301
+/posts/page/*            /posts/       301
+/talks/page/*            /talks/       301
+/tags/:tag/page/*        /tags/:tag/   301
+/categories/:cat/page/*  /categories/:cat/  301
+/series/:series/page/*   /series/:series/   301
+/newsletter/the-unwind/page/*  /newsletter/the-unwind/  301
+
 # ---------------------------------------------------------------------------
 # Go benchmarks and Go instrumentation article sets. They were live from
 # 2026-10-05 to 2026-11-09 and now live as reference notes on the Obsidian

@@ -89,7 +89,7 @@ actions read their version straight out of mise.toml.
 
 ## Architecture
 
-- **Theme:** PaperMod git submodule at `themes/PaperMod/`. Never edit theme files directly; override via `layouts/` or `assets/css/extended/`.
+- **Theme:** PaperMod git submodule at `themes/PaperMod/`. Never edit theme files directly; override via `layouts/` or `assets/css/extended/`. It supplies the plumbing (search, archive, SEO head, base CSS); the look comes from [Typo](https://github.com/tomfran/typo), a second submodule at `themes/typo/`. Hugo does not load Typo as a theme: `module.mounts` in `config.yaml` picks its palette and fonts, and `reading.css` and `header.css` in `assets/css/extended/` do the rest.
 - **Config:** Single `config.yaml` (not `hugo.toml`). All site params, menus, taxonomies, analytics, and comments config live here.
 - **Content:** Flat markdown files in `content/posts/`, `content/talks/`, `content/notes/`, plus standalone pages (`about.md`, `now.md`, etc.).
 - **Images:** Stored in `static/uploads/` and referenced as `/uploads/filename.jpeg`. That directory is mounted into `assets/` as well (`module.mounts` in `config.yaml`) so Hugo can process the same files it serves verbatim. No page bundles currently used. See Cover and Inline Image Conventions.
@@ -97,12 +97,16 @@ actions read their version straight out of mise.toml.
 
 ### Layout Overrides (over PaperMod)
 
-- `layouts/partials/extend_head.html` -- Injects markdown alternate links, Plausible analytics, Hakanai tracker
-- `layouts/partials/header.html` -- Custom mobile hamburger menu (replaces PaperMod default)
+- `layouts/partials/extend_head.html` -- Injects markdown alternate links, the body-font preload, Plausible analytics, Hakanai tracker
+- `layouts/partials/header.html` -- Typo's header: site name, then the `main` menu on a wrapping monospace line with the theme toggle. No script, no hamburger. On the homepage it also emits the banner (`assets/img/banner.jpeg`) as a faded, decorative backdrop: colour on light, greyscale on dark The site name is the homepage's `<h1>`, so `content/_index.md` starts with the bio and no heading
 - `layouts/partials/comments.html` -- Giscus (GitHub Discussions) comment integration
-- `layouts/partials/home_info.html` -- Custom homepage info block (overrides PaperMod default)
 - `layouts/partials/author.html` -- Custom author bio partial
-- `layouts/_default/list.html` -- Custom homepage with "Recent Notes" section
+- `layouts/index.html` -- The homepage: intro, topics, reading paths, recent posts, talks and notes, newsletter. Text only, no cover images. See Homepage Curation
+- `layouts/_default/list.html` -- Section and term lists. Every entry on one page, grouped by year; deliberately no pagination (`static/_redirects` 301s the old `/page/N/` URLs)
+- `layouts/partials/entry-row.html` -- The one text row (title, optional description, date) every list uses: homepage, sections, tags, "Keep reading". Styled with the rest of the index surfaces in `assets/css/extended/index-lists.css`
+- `layouts/partials/topics.html` -- Topic links with counts from `params.topics`, on the homepage and `/posts/`. An entry that is not an existing tag fails the build
+- `layouts/partials/related.html` -- "Keep reading" on posts and talks: three pages from Hugo's related content (`related:` in `config.yaml`), minus any that `page-links.html` already lists
+- `layouts/partials/extend_footer.html` -- Site index in the footer: `menu.footer` plus the social links. A page dropped from the header menu belongs here
 - `layouts/_default/list.md` -- Markdown alternate template for list/taxonomy pages (LLM-friendly output)
 - `layouts/_default/terms.html` -- Taxonomy list page (`/tags/`, `/categories/`). Labels terms with
   the raw term name so lowercase tags stay lowercase, with a `linkTitle` front-matter escape hatch
@@ -110,7 +114,7 @@ actions read their version straight out of mise.toml.
 - `layouts/_default/single.md` -- Markdown alternate template for single posts (LLM-friendly output)
 - `layouts/_default/_markup/render-image.html` -- Markdown image render hook; decides loading priority and delegates to `functions/responsive-image.html`
 - `layouts/_partials/cover.html` -- Cover image override. Upstream emitted a bare, unsized `<img>` for anything that was not a page-bundle resource, which was every cover on the site; this keeps upstream's behaviour (hidden covers, full-image link, caption) and delegates the `<img>`
-- `layouts/partials/functions/responsive-image.html` -- **Where every content image is produced.** Resolves page-bundle, global-asset and remote sources; emits a `<picture>` with a WebP srcset and a `sizes` matching the 672px reading measure. **Contract: it always emits `width` and `height`, on every branch including each failure branch.** Both image callers above go through it — do not add a third path. Two `<img>` tags are deliberately outside it and stay that way: the site logo in `layouts/partials/header.html` (sized from `params.label.iconWidth`/`iconHeight`) and the raw Buy Me A Coffee button in `content/_index.md` (sized with inline CSS). Both satisfy `check-image-sizes.sh` on their own terms
+- `layouts/partials/functions/responsive-image.html` -- **Where every content image is produced.** Resolves page-bundle, global-asset and remote sources; emits a `<picture>` with a WebP srcset and a `sizes` matching the 672px reading measure. **Contract: it always emits `width` and `height`, on every branch including each failure branch.** Both image callers above go through it — do not add a third path. One `<img>` tag is deliberately outside it and stays that way: the optional site logo in `layouts/partials/header.html` (off by default; sized from `params.label.iconWidth`/`iconHeight` when `params.label.icon` is set)
 - `layouts/_default/_markup/render-blockquote.html` -- GitHub/Obsidian-style admonitions (see Admonitions under Content Conventions)
 - `layouts/_partials/templates/schema_json.html` -- Rich JSON-LD `@graph` (home: WebSite+Person with sameAs; posts/newsletter: BlogPosting+BreadcrumbList; talks: Article; lists: CollectionPage). Replaces PaperMod's stock schema partial; deliberately emits no `articleBody`
 - `layouts/partials/functions/link-index.html` -- Site-wide internal-link index built by scanning `.RawContent` (markdown links + reference definitions). **Contract: call only as `partialCached "functions/link-index.html" site`** — never with variant args, never as plain `partial`. Deliberately NOT a render hook, so rendered HTML/feeds stay byte-identical to stock output
@@ -118,32 +122,34 @@ actions read their version straight out of mise.toml.
 - `layouts/partials/functions/absolute-urls.html` -- Rewrites root-relative `href`/`src`/`srcset` in rendered HTML to absolute `https://kakkoyun.me/...` URLs. **Every feed runs its item HTML through it** (`rss.xml`, `index.substack.xml`, `index.feed.xml`, both `.Content` and `.Summary`), because feed HTML leaves the site: Hakanai mails the per-publication newsletter feed verbatim, and Gmail turned every relative link in The Unwind #3's email into `http:///x/`. `scripts/check-feed-links.sh` (in `verify-build.sh`) fails the build if a feed carries a root-relative URL again. Relative links in content stay fine; the feeds fix them on the way out
 - `layouts/partials/page-links.html` -- "Links to / Linked from" nav on posts/talks/newsletter singles, fed by the link index
 - `layouts/partials/tldr.html` -- TL;DR box from the optional `tldr` front matter list, rendered by `single.html` after the series nav and before the ToC. An `<aside>` named by a non-heading `<p>` label, so it stays out of the ToC; each item goes through `RenderString` (inline markdown)
-- `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: the highlighter marker (`<mark>`) and accent bold (`<strong>`), upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
+- `assets/css/extended/reading.css` -- The base: maps the site's colour tokens onto Typo's palette for both themes, sets the one accent (`--accent`, amber, used for links, underlines and edge rules), the fonts (Literata for text, Monaspace for labels), size, leading and measure. Change the palette by pointing the `00-typo-palette.css` mount at another file in `themes/typo/assets/css/colors/`
+- `assets/css/extended/header.css` -- The header and the homepage's faded banner
+- `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: the highlighter marker (`<mark>`) and bold in ink (`<strong>`), upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
 - `layouts/_default/graph.html` + `layouts/_default/graph.json.json` -- `/graph/` content-graph page and its JSON endpoint (`/graph/index.json`); rendering via dependency-free canvas force sim in `assets/js/graph.js` (~5.5 KB minified, loads only on that page; wheel/pinch zoom, background-drag pan, keyboard-accessible view controls)
 - `layouts/robots.txt` -- Explicitly welcomes AI crawlers, references `llms.txt`
-- `layouts/partials/start-here.html` -- Homepage "Start Here" cards (Go, eBPF, open source) as a scroll-snap carousel that only the reader moves (inline JS ~20 lines: arrow buttons, dots and Left/Right keys; **no auto-advance**, since content that moves on its own pulls an ADHD reader's attention away and is the WCAG 2.2.2 Pause, Stop, Hide pattern; a move jumps instead of gliding under `prefers-reduced-motion`; controls are buttons, never anchors, so the page never scrolls; without JS the first card renders static), driven by `params.startHere` in `config.yaml`; see Homepage Curation below
+- `layouts/partials/start-here.html` -- Homepage reading paths (Go, eBPF, open source), one row per path, all visible at once and with no JavaScript. Driven by `params.startHere` in `config.yaml`; see Homepage Curation below
 
 ### Homepage Curation
 
-The homepage's three reading-path cards are driven by `params.startHere` in
+The homepage's three reading paths are driven by `params.startHere` in
 `config.yaml` and rendered by `layouts/partials/start-here.html`. Internal
 post paths resolve via `site.GetPage` and fail the build when stale; a
 `{title, url}` map entry links externally (guest posts on other blogs).
-Three rules:
+`postsPerPath` caps how many rows each path shows. Three rules:
 
 - `content/start-here.md` is **additive-only**: keep its existing sections, append
-  new ones. Every card's `pathUrl` anchor must match a heading on that page
+  new ones. Every path's `pathUrl` anchor must match a heading on that page
   (Hugo's auto-generated heading ids, lowercased and hyphenated).
-- Order a card's `posts` by 12-month Plausible visitors, descending. Refresh
+- Order a path's `posts` by 12-month Plausible visitors, descending. Refresh
   when re-curating: query the Plausible Stats API for site `kakkoyun.me`
   (12mo, breakdown `event:page` filtered to `/posts/*`, ordered by visitors) —
   or the Plausible MCP tools in an agent session — and reorder. Traffic is
   advisory, not absolute: a new post with no traffic yet still belongs if it
   is the strongest on-topic piece.
-- The third card promotes whichever theme has the strongest current content
+- The third path promotes whichever theme has the strongest current content
   (open source today). Agentic engineering takes the slot back once it has
   enough posts. The sections on `content/start-here.md` stay separate either
-  way; swapping a card is a config-only change.
+  way; swapping a path is a config-only change.
 
 ### Custom Shortcodes
 
@@ -292,7 +298,7 @@ GitHub-style alert blockquotes render as tinted admonition boxes with icons (typ
 
 Rendered by `layouts/_default/_markup/render-blockquote.html`, styled in `assets/css/extended/admonitions.css` (light + dark). Regular blockquotes are unaffected. The raw syntax degrades gracefully on GitHub and in the `/index.md` markdown alternates.
 
-- `==text==` is the **marker**: goldmark's mark extension (`config.yaml`) renders it as `<mark>`, and `assets/css/extended/readability.css` draws it as a highlighter-pen stroke in the accent amber (a peach wash on light, deep amber on dark), sweeping in left to right as it scrolls into view unless the reader prefers reduced motion. Use it for the keyword or sentence a reader should remember, at most one per paragraph. **Bold** uses the same accent at text strength. *Italic* keeps its other jobs and is not a marker: stress on an ordinary word, titles of works, quotations, editorial notes, variables. Like the alert syntax, `==` stays raw in the `/index.md` alternates.
+- `==text==` is the **marker**: goldmark's mark extension (`config.yaml`) renders it as `<mark>`, and `assets/css/extended/readability.css` draws it as a highlighter-pen stroke in the accent amber (a peach wash on light, deep amber on dark), sweeping in left to right as it scrolls into view unless the reader prefers reduced motion. Use it for the keyword or sentence a reader should remember, at most one per paragraph. **Bold** is ink, carried by weight alone. *Italic* keeps its other jobs and is not a marker: stress on an ordinary word, titles of works, quotations, editorial notes, variables. Like the alert syntax, `==` stays raw in the `/index.md` alternates.
 
 ### Talk Frontmatter
 

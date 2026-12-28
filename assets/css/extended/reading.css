@@ -1,68 +1,84 @@
-/* Reading-first refinement.
-   Targets long-form reading comfort and spacing rhythm without leaving
-   PaperMod's structure. Everything here is theme-aware via the existing
-   CSS custom properties, so light + dark adapt automatically (same
-   :root[data-theme="dark"] pattern used in newsletter.css).
+/* Colour, type and measure: the base the other files in this directory build on.
 
-   Pairs with:
-     - layouts/partials/extend_head.html  (loads Source Serif 4 + Inter)
-     - layouts/_default/list.html         (emits the .entry-kicker line)
+   The look is the Typo theme's (https://github.com/tomfran/typo): ink on a
+   plain page with one amber accent, Literata for text and headings, Monaspace Argon for the menu,
+   dates and labels. config.yaml mounts its palette and fonts from themes/typo
+   as 00-typo-palette.css and 00-typo-fonts.css; this file maps the site's
+   tokens onto them for both themes, so a stylesheet that reads --primary or
+   --border follows.
 
-   What it changes:
-     1. Serif body for long-form reading (post + summaries); sans stays on
-        UI, nav and headings.
-     2. Narrower measure (~68 chars) + larger type and looser leading.
-     3. A single warm accent (amber) for links, active nav, blockquote rule,
-        and the list kickers.
-     4. Post list de-boxed: bordered cards -> clean divided list.
-*/
+   One deliberate difference: Typo sets 16px text on a 780px column, about a
+   hundred characters a line. This keeps a 42rem column and a larger size.
+
+   Pairs with layouts/partials/extend_head.html, which preloads Literata.
+   Hugo concatenates css/extended/*.css alphabetically. */
+
+/* ---- Tokens ------------------------------------------------------------- */
 
 :root {
-  /* Warm off-white page tone (subtle; keeps PaperMod's near-neutral feel). */
-  --theme: #fdfcfa;
-  --entry: #fdfcfa;
+  --theme: var(--background-light);
+  --entry: var(--background-light);
+  --primary: var(--content-primary-light);
+  --content: var(--content-primary-light);
+  --tertiary: var(--code-border-light);
+  --border: var(--code-border-light);
+  --code-bg: var(--code-background-light);
 
-  /* Single accent, light theme. */
-  --accent: #b45309;
-  --accent-soft: #e6c9a3;
+  /* Typo's own secondary grey (117) is 4.37:1 on its code panels; this is the
+     lightest step that clears 4.5:1 there with a little margin. */
+  --secondary: rgb(112, 112, 112);
 
-  /* Optimal measure: ~42rem == ~672px == ~68 characters. */
+  /* The one accent, for links, underlines, edge rules and the current menu
+     item. Text and titles stay ink. Each theme needs its own strength: at
+     least 4.5:1 on the page, the code panel and the admonition tints. */
+  --accent: #a84b08;
+  --accent-soft: color-mix(in srgb, var(--accent) 70%, var(--theme));
+
+  /* Optimal measure: 42rem is 672px, about 70 characters. */
   --main-width: 42rem;
 
-  /* Keep the existing sans stack available for headings + UI. */
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
-    Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
-  --serif: "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
+  --serif: "Literata", Georgia, Cambria, "Noto Serif", ui-serif, serif;
+  --mono: "Monaspace", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 :root[data-theme="dark"] {
-  /* Warm dark, matching the 2b mock. */
-  --theme: #191813;
-  --entry: #201e17;
+  --theme: var(--background-dark);
+  --entry: var(--background-dark);
+  --primary: var(--content-primary-dark);
+  --content: var(--content-primary-dark);
+  --secondary: rgb(150, 150, 150);
+  --tertiary: var(--code-border-dark);
+  --border: var(--code-border-dark);
+  --code-bg: var(--code-background-dark);
   --accent: #e09b4c;
-  --accent-soft: #6e5433;
 }
 
-/* ---- Long-form reading body -------------------------------------------- */
+body {
+  font-family: var(--serif);
+}
+
+/* PaperMod sets list pages apart with a tinted background. One page tone. */
+body.list {
+  background: var(--theme);
+}
+
+/* ---- Article body ------------------------------------------------------- */
 
 .post-content {
-  font-family: var(--serif);
-  font-size: 20px;
-  line-height: 1.75;
+  font-size: 19px;
+  line-height: 1.7;
 }
 
 .post-content p {
   margin-bottom: 1.4rem;
 }
 
-/* Headings inside the body stay on the sans stack for contrast + hierarchy. */
 .post-content h1,
 .post-content h2,
 .post-content h3,
 .post-content h4,
 .post-content h5,
 .post-content h6 {
-  font-family: var(--sans);
   letter-spacing: -0.015em;
 }
 
@@ -71,21 +87,10 @@
   font-size: 25px;
 }
 
-/* Code should not inherit the serif. */
 .post-content code,
 .post-content pre {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    monospace;
+  font-family: var(--mono);
 }
-
-/* Summaries on list/home entries: quiet serif, a touch smaller. */
-.entry-content {
-  font-family: var(--serif);
-  font-size: 17px;
-  line-height: 1.6;
-}
-
-/* ---- Accent -------------------------------------------------------------- */
 
 .post-content a {
   color: var(--accent);
@@ -96,22 +101,12 @@
   text-decoration-color: var(--accent);
 }
 
-/* Active nav item: accent instead of the underline box. */
-.nav .logo-switches + #menu .active,
-#menu .active {
-  color: var(--accent);
-  box-shadow: none;
-}
-
-/* Blockquote gets the accent rule. */
 .post-content blockquote {
   border-inline-start: 3px solid var(--accent);
   color: var(--secondary);
-  font-family: var(--serif);
-  font-style: italic;
 }
 
-/* ---- Post title + meta rhythm ------------------------------------------- */
+/* ---- Post title and meta line ------------------------------------------- */
 
 .post-title {
   letter-spacing: -0.025em;
@@ -123,84 +118,35 @@
   padding-bottom: 1.4rem;
   margin-bottom: 1.9rem;
   border-bottom: 1px solid var(--border);
+  line-height: 1.7;
 }
 
-/* ---- Post list: de-box into a clean divided list ------------------------ */
+/* ---- Labels, dates and counts: the monospace half of the design --------- */
 
-.post-entry,
-.first-entry {
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 20px 0;
-  margin: 0;
-  min-height: 0;
-}
-
-.post-entry:hover,
-.first-entry:hover {
-  transform: none;
-}
-
-.entry-header h2 {
-  font-size: 22px;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-/* The category · date · reading-time kicker emitted by list.html. */
-.entry-kicker {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 6px;
-}
-
-.entry-kicker time {
-  color: var(--secondary);
-}
-
-/* Section labels on the homepage ("Recent Posts" etc). */
-.home-info + * .page-header h2,
-.page-header h2 {
-  letter-spacing: -0.01em;
+.post-meta,
+.post-kicker,
+.post-tags a,
+.breadcrumbs,
+.index-more,
+.home-intro p + p,
+.entry-row__date,
+.entry-row__kind,
+.topics,
+.site-index,
+.footer,
+.series-nav__kicker,
+.terms-tags,
+.archive-meta,
+.archive-count,
+.tldr-title,
+.copy-code {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0;
 }
 
 @media (max-width: 768px) {
   .post-content {
     font-size: 18px;
   }
-}
-
-/* Kicker is the single meta line on list/home cards — hide the duplicate
-   footer meta (post_meta.html re-emits date + reading time below the card). */
-.post-entry .entry-footer,
-.first-entry .entry-footer {
-  display: none;
-}
-
-/* Warm the list/section/search pages too. PaperMod gives `body.list` a
-   var(--code-bg) background (grayish) to set list pages apart; with the warmer
-   --theme that reads as an inconsistent grey next to single/standalone pages.
-   Override just the page background back to --theme (body.list out-specifies
-   PaperMod's .list) — --code-bg stays grayish for code blocks, as intended. */
-body.list {
-  background: var(--theme);
-}
-
-/* Warm the neutral surface tone too. PaperMod's --code-bg is a cool grey, used
-   as the background for every quiet panel — the TOC (details.toc), series-nav,
-   sidenotes, the newsletter placeholder, pagination and inline code. Against
-   the warm --theme those read as cool-grey patches, the same inconsistency as
-   body.list. Warm it so panels sit as a subtle warm tint above the page. Code
-   BLOCKS use --code-block-bg (dark) and are unaffected. */
-:root {
-  --code-bg: #f4f0e9;
-}
-:root[data-theme="dark"] {
-  --code-bg: #2a2620;
 }

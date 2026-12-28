@@ -1,17 +1,13 @@
 /* Series navigation box
    Rendered by layouts/partials/series-nav.html on posts that belong to a
-   `series` taxonomy term. A quiet boxed card between the post header and
+   `series` taxonomy term. A quiet framed card between the post header and
    the body: "Part N of M" kicker, series title linking to the term page,
    and an ordered list of parts with the current one highlighted and
-   unlinked. All colors use theme variables so light/dark mode adapt.
-
-   Refresh: added the shared amber accent as the left rule and on the series
-   title / current-part underline, to match links and the post kicker. */
+   unlinked. All colors use theme variables so light/dark mode adapt. */
 
 .series-nav {
   margin: var(--content-gap) 0;
   padding: 1rem 1.25rem;
-  background: var(--code-bg);
   border: 1px solid var(--border);
   border-inline-start: 3px solid var(--accent, var(--primary));
   border-radius: var(--radius);
@@ -19,10 +15,8 @@
 
 .series-nav__kicker {
   display: block;
-  font-size: 0.8em;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--secondary);
+  text-transform: lowercase;
 }
 
 .series-nav__series-title {

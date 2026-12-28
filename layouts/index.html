@@ -1,0 +1,60 @@
+{{- /* Homepage. A table of contents for the site rather than a feed of cards:
+       who this is, topics, curated paths, recent posts, talks and notes, and
+       the newsletter. Text only, so the whole page is scannable in about two
+       screens. Lists share partials/entry-row.html with list.html.
+
+       `baseof.html` and the header/footer come from PaperMod; styles are in
+       assets/css/extended/index-lists.css. */ -}}
+{{- define "main" }}
+{{- $posts := where site.RegularPages "Section" "posts" }}
+{{- $talks := where site.RegularPages "Section" "talks" }}
+{{- $issues := where site.RegularPages "Section" "newsletter" }}
+<div class="home-intro md-content">
+  {{ .Content }}
+</div>
+
+<section class="index-section" aria-labelledby="browse-topics">
+  <h2 id="browse-topics" class="index-heading">Topics</h2>
+  {{ partial "topics.html" . }}
+</section>
+
+{{ partial "start-here.html" . }}
+
+<section class="index-section" aria-labelledby="recent-posts">
+  <h2 id="recent-posts" class="index-heading">Recent posts</h2>
+  <ul class="entry-rows">
+    {{- range first site.Params.homeRecentPosts $posts }}
+    {{ partial "entry-row.html" (dict "page" . "date" "Jan 2006") }}
+    {{- end }}
+  </ul>
+  <p class="index-more"><a href="/posts/">All {{ len $posts }} posts</a></p>
+</section>
+
+<section class="index-section" aria-labelledby="recent-talks">
+  <h2 id="recent-talks" class="index-heading">Recent talks</h2>
+  <ul class="entry-rows">
+    {{- range first site.Params.homeRecentTalks $talks }}
+    {{ partial "entry-row.html" (dict "page" . "date" "Jan 2006") }}
+    {{- end }}
+  </ul>
+  <p class="index-more"><a href="/talks/">All {{ len $talks }} talks</a></p>
+</section>
+
+{{- /* The body of content/notes/_index.md, which the daily workflow fills from
+       Obsidian Publish. /notes/ itself is proxied there, so this is the only
+       place on the site that lists them. */ -}}
+{{- with site.GetPage "/notes" }}
+<section class="index-section" aria-labelledby="recent-notes">
+  <h2 id="recent-notes" class="index-heading">Recent notes</h2>
+  <div class="home-notes">{{ .Content }}</div>
+</section>
+{{- end }}
+
+<section class="index-section" aria-labelledby="home-newsletter">
+  <h2 id="home-newsletter" class="index-heading">Newsletter</h2>
+  {{- with index (first 1 $issues) 0 }}
+  <p class="index-note">Latest issue: <a href="{{ .RelPermalink }}">{{ .Title }}</a></p>
+  {{- end }}
+  {{ partial "newsletter-form.html" (dict) }}
+</section>
+{{- end }}

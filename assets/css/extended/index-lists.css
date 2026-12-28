@@ -1,0 +1,268 @@
+/* Index surfaces: the homepage, section and tag lists, "Keep reading", and the
+   site index in the footer. One text row (entry-row.html) everywhere, so a
+   list looks the same wherever a reader meets it.
+
+   As in the Typo theme, the date comes first in a fixed column and titles are
+   ink with an accent underline. The monospace labels are set in reading.css. */
+
+.page-header h1 {
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+
+/* ---- Section rhythm ------------------------------------------------------ */
+
+.index-section,
+.related {
+  margin-top: 3rem;
+}
+
+.index-heading {
+  margin: 0 0 0.5rem;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.index-more,
+.index-note {
+  margin: 0.75rem 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.index-more a,
+.index-note a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-soft);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.index-more a:hover,
+.index-note a:hover {
+  text-decoration-color: var(--accent);
+}
+
+/* ---- Homepage intro ------------------------------------------------------ */
+
+.home-intro {
+  margin-top: 0.5rem;
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.home-intro a {
+  color: var(--accent);
+  text-decoration-color: var(--accent-soft);
+}
+
+.home-intro a:hover {
+  text-decoration-color: currentColor;
+}
+
+.home-intro p + p {
+  margin-top: 0.75rem;
+}
+
+/* Link text for screen readers and crawlers, not for the page. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Entry rows ---------------------------------------------------------- */
+
+.entry-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.3rem 0;
+}
+
+.entry-row__title {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.entry-row__title,
+.path__posts a,
+.topics a,
+.home-notes li a {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-soft);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.entry-row__title:hover,
+.entry-row__title:focus-visible,
+.path__posts a:hover,
+.topics a:hover,
+.home-notes li a:hover {
+  text-decoration-color: currentColor;
+}
+
+.path__title a:hover,
+.site-index a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.entry-row__desc {
+  margin: 0.1rem 0 0;
+  color: var(--secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.entry-row__kind {
+  margin-inline-start: 0.35rem;
+  color: var(--secondary);
+}
+
+.entry-row__date {
+  flex: none;
+  order: -1;
+  width: 5rem;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Notes arrive as a plain markdown list; match the rows. */
+.home-notes p {
+  color: var(--secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.home-notes > p a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.home-notes ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-notes li {
+  padding: 0.45rem 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.home-notes li p {
+  color: inherit;
+  font-size: inherit;
+}
+
+/* ---- Topics -------------------------------------------------------------- */
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  line-height: 1.8;
+  list-style: none;
+}
+
+.topics__count {
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.md-content + .topics {
+  margin-top: 1.5rem;
+}
+
+/* ---- Start here paths ---------------------------------------------------- */
+
+.path {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0.25rem 2rem;
+  padding: 0.5rem 0;
+}
+
+.path__title {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.path__tagline {
+  margin: 0.15rem 0 0;
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.path__posts {
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.path__posts li {
+  padding: 0.2rem 0;
+}
+
+/* ---- Site index (footer) ------------------------------------------------- */
+
+.site-index {
+  max-width: calc(var(--main-width) + var(--gap) * 2);
+  margin: 0 auto;
+  padding: 0 var(--gap) 2rem;
+}
+
+.site-index ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.1rem;
+  margin: 0;
+  padding: 0.35rem 0;
+  list-style: none;
+}
+
+.site-index a {
+  color: var(--secondary);
+}
+
+@media (max-width: 768px) {
+  .path {
+    grid-template-columns: 1fr;
+  }
+
+  .home-intro {
+    font-size: 18px;
+  }
+
+  /* Comfortable tap targets for one-line rows. */
+  .entry-row {
+    padding: 0.5rem 0;
+  }
+
+  .path__posts li {
+    padding: 0.4rem 0;
+  }
+}

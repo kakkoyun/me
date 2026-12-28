@@ -49,9 +49,5 @@
 .post-content .admonition-title .admonition-icon { flex: 0 0 auto; }
 .post-content .admonition-content > :last-child { margin-bottom: 0; }
 
-/* Links use --accent-ink (readability.css), as the TL;DR box does. The light
-   --accent was 4.44-4.48:1 on the tints and 4.42:1 on an inline-code chip
-   inside a link; --accent-ink is 6.2:1 or better on both. In the dark theme
-   --accent-ink is --accent, so dark links do not change. Out-specifies
-   reading.css's `.post-content a`, which loads later. */
-.post-content .admonition a { color: var(--accent-ink); }
+/* Accent links, as everywhere else. */
+.post-content .admonition a { color: var(--accent); }
