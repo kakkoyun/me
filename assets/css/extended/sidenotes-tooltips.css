@@ -25,8 +25,9 @@
 }
 .sidenote-back { font-size: 0.75em; margin-left: 0.5rem; text-decoration: none; color: var(--accent, #b45309); }
 
-/* Wide layout: in the margin, once both margins have room for 28ch. */
-@media (min-width: 1200px) {
+/* Wide layout: in the margin, once both margins have room for 28ch. That
+   depends on the font: up to 280px a side next to the 672px column. */
+@media (min-width: 1280px) {
   .post-content, .content, .single .content { position: relative; }
   .sidenote { max-width: 24ch; position: absolute; }
   .sidenote--right { right: -28ch; }
