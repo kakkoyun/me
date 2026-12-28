@@ -50,7 +50,7 @@ jobs:
       - name: Setup Hugo (mise)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.3
+          version: 2026.12.18
           install_args: hugo-extended
           cache_key_prefix: build-hugo
 
@@ -93,7 +93,7 @@ jobs:
       - name: Setup Hugo (mise)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.3
+          version: 2026.12.18
           install_args: hugo-extended
           cache_key_prefix: build-hugo
 
