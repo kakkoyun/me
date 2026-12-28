@@ -98,7 +98,7 @@ actions read their version straight out of mise.toml.
 ### Layout Overrides (over PaperMod)
 
 - `layouts/partials/extend_head.html` -- Injects markdown alternate links, the body-font preload, Plausible analytics, Hakanai tracker
-- `layouts/partials/header.html` -- Typo's header: site name, then the `main` menu on a wrapping monospace line with the theme toggle. No script, no hamburger. On the homepage it also emits the banner (`assets/img/banner.jpeg`) as a faded, decorative backdrop: colour on light, greyscale on dark
+- `layouts/partials/header.html` -- Typo's header: site name, then the `main` menu on a wrapping monospace line with the theme toggle. No script, no hamburger. On the homepage it also emits the banner (`assets/img/banner.jpeg`) as a faded, decorative backdrop: colour on light, greyscale on dark The site name is the homepage's `<h1>`, so `content/_index.md` starts with the bio and no heading
 - `layouts/partials/comments.html` -- Giscus (GitHub Discussions) comment integration
 - `layouts/partials/author.html` -- Custom author bio partial
 - `layouts/index.html` -- The homepage: intro, topics, reading paths, recent posts, talks and notes, newsletter. Text only, no cover images. See Homepage Curation

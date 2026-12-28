@@ -62,12 +62,13 @@
    uneven radii give it felt-tip ends; it covers the lower 80% of the line so
    the tops of the letters sit just above the ink, as they do on paper. The
    negative inline margin cancels the padding, so marked text does not shift
-   the words around it. box-decoration-break: clone gives every wrapped line
+   the words around it. Keep it well under a word space (0.23em or so in
+   Literata), or the stroke touches the neighbouring words. box-decoration-break: clone gives every wrapped line
    its own stroke, ends included. */
 .post-content.md-content mark,
 .tldr mark {
-  margin: 0 -0.2em;
-  padding: 0.05em 0.2em 0.08em;
+  margin: 0 -0.1em;
+  padding: 0.05em 0.1em 0.08em;
   border-radius: 0.7em 0.3em 0.6em 0.35em / 0.45em 0.6em 0.35em 0.5em;
   color: var(--primary);
   background-color: transparent;
@@ -84,6 +85,13 @@
   background-size: 100% 80%;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* Inline code gives up its chip inside a mark, or it would cover the stroke. */
+.post-content.md-content mark code,
+.tldr mark code,
+:root[data-theme="dark"] :is(.post-content.md-content, .tldr) mark code {
+  background: transparent;
 }
 
 @media (forced-colors: active) {

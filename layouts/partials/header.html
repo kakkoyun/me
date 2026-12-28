@@ -20,7 +20,9 @@
 {{- end }}
 {{- end }}
 <header class="header">
-  <p class="header-title"><a href="{{ "" | absLangURL }}" accesskey="h">{{ site.Params.label.text | default site.Title }}</a></p>
+  {{- /* The site name is the homepage's only h1; other pages have their own. */}}
+  {{- $tag := cond .IsHome "h1" "p" }}
+  {{ printf "<%s class=\"header-title\">" $tag | safeHTML }}<a href="{{ "" | absLangURL }}" accesskey="h">{{ site.Params.label.text | default site.Title }}</a>{{ printf "</%s>" $tag | safeHTML }}
   <nav class="header-menu" aria-label="Main">
     <ul>
       {{- range site.Menus.main }}

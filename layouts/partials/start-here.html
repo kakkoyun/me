@@ -16,7 +16,7 @@
   {{- range $group := $sh.groups }}
   <div class="path">
     <div class="path__about">
-      <h3 class="path__title"><a href="{{ $group.pathUrl | default $group.moreUrl }}">{{ $group.title }}</a></h3>
+      <h3 class="path__title"><a href="{{ $group.pathUrl | default $group.moreUrl }}">{{ $group.title }}<span class="visually-hidden"> posts</span></a></h3>
       {{- with $group.tagline }}
       <p class="path__tagline">{{ . }}</p>
       {{- end }}

@@ -53,15 +53,18 @@
   line-height: 1.65;
 }
 
-.home-intro h1 {
-  margin: 0 0 0.75rem;
-  font-size: 32px;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
 .home-intro p + p {
   margin-top: 0.75rem;
+}
+
+/* Link text for screen readers and crawlers, not for the page. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---- Entry rows ---------------------------------------------------------- */

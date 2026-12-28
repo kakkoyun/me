@@ -1,11 +1,12 @@
 {{- /* Topic links with post counts, from site.Params.topics (config.yaml).
        A topic that is not an existing tag fails the build, so a renamed tag
-       cannot leave a dead link behind. */ -}}
+       cannot leave a dead link behind. The hidden "posts" makes a link say where
+       it goes: read out alone, or by a crawler, "go" is not a description. */ -}}
 <ul class="topics">
   {{- range site.Params.topics }}
   {{- $name := . }}
   {{- with site.GetPage (printf "/tags/%s" $name) }}
-  <li><a href="{{ .RelPermalink }}">{{ default $name .Params.linkTitle }}</a> <span class="topics__count">{{ len .Pages }}</span></li>
+  <li><a href="{{ .RelPermalink }}">{{ default $name .Params.linkTitle }}<span class="visually-hidden"> posts</span></a> <span class="topics__count">{{ len .Pages }}</span></li>
   {{- else }}
   {{- errorf "topics: no tag page for %q (check params.topics in config.yaml)" $name }}
   {{- end }}
