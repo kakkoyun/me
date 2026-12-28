@@ -9,13 +9,14 @@
        The homepage also gets the banner as a faded backdrop. It is emitted
        here, outside <main>, because <main> is a positioned, column-wide box and
        the backdrop spans the window. It is decoration, so a CSS background on
-       a hidden <div> rather than an <img>; the build makes it greyscale and
-       small. Styles: .home-banner in assets/css/extended/typo.css. */ -}}
+       a hidden <div> rather than an <img>. The build makes one version per
+       theme and a browser fetches only the one it shows. Styles: .home-banner in assets/css/extended/typo.css. */ -}}
 {{- $current := . -}}
 {{- if .IsHome }}
 {{- with resources.Get "img/banner.jpeg" }}
-{{- $banner := (. | images.Filter images.Grayscale).Resize "1500x webp q60" }}
-<div class="home-banner" aria-hidden="true" style="background-image: url({{ $banner.RelPermalink }})"></div>
+{{- $light := (. | images.Filter (images.Gamma 1.5) (images.Saturation 25)).Resize "1500x webp q60" }}
+{{- $dark := (. | images.Filter images.Grayscale).Resize "1500x webp q60" }}
+<div class="home-banner" aria-hidden="true" style="--banner-light: url({{ $light.RelPermalink }}); --banner-dark: url({{ $dark.RelPermalink }})"></div>
 {{- end }}
 {{- end }}
 <header class="header">
