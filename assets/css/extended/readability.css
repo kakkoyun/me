@@ -1,6 +1,6 @@
 /* Readability layer: structure for skimming and for finding your place again.
-   reading.css owns the reading surface (serif body, size, leading, measure,
-   amber accent) and none of that changes here. This file adds the cues an
+   reading.css owns the reading surface (type, size, leading, measure, colour
+   tokens). This file adds the cues an
    easily distracted reader leans on: highlights and bold that stand out,
    quotes that are not walls of italic, headings that sit with their own
    section, visible section breaks, a TL;DR box and a reading progress bar.
@@ -11,7 +11,7 @@
      - config.yaml                     (goldmark extras.mark: ==text== -> <mark>)
      - layouts/partials/tldr.html      (emits the .tldr box from front matter)
      - layouts/_default/single.html    (renders tldr.html, emits .reading-progress)
-     - assets/css/extended/reading.css (the accent and --code-bg tokens used here)
+     - assets/css/extended/reading.css (the colour tokens used here)
 
    Load order and scope: Hugo concatenates css/extended/*.css alphabetically,
    so this file loads BEFORE reading.css. Body rules are scoped to
@@ -21,14 +21,13 @@
    where both set the same property (h2 margin, blockquote italic).
 
    What it changes:
-     1. <mark> (==text==): a highlighter-pen stroke in the theme's accent,
+     1. <mark> (==text==): an amber highlighter-pen stroke,
         faint where the pen lands, full in the middle, thinning at the end,
         with uneven felt-tip ends. It wraps cleanly across lines.
-     2. <strong>: semibold in the same accent as the marker, at text
-        strength. Light --primary is rgb(30,30,30) against --content
-        rgb(31,31,31), so bold needs its own colour rather than --primary.
-     3. Plain blockquotes drop the italic (synthesised, since only the upright
-        Source Serif 4 is loaded) and keep the accent rule. Admonitions are
+     2. <strong>: bold, in ink. Body text is Literata Light, so the weight
+        alone carries it.
+     3. Plain blockquotes stay upright, since long italic passages are
+        harder to read, and keep the edge rule. Admonitions are
         excluded and unchanged, and so is the block rhythm inside them.
      4. Heading rhythm: more space above h2/h3 than below, h3 a step down
         from h2, balanced heading wraps, pretty paragraph wraps.
@@ -39,34 +38,21 @@
 */
 
 :root {
-  /* The marker: the amber of the accent set (#e09b4c, the dark theme's
-     --accent) as a translucent highlighter stroke, stronger here than in the
-     dark theme so each reads as a pen on its own page: a peach wash on light,
-     a deep amber on dark. The light theme's own --accent (#b45309) was
-     tried first and read as a beige box rather than a pen. Three strengths,
-     as a felt-tip lays ink down: --marker-faint where the pen lands and
-     lifts, --marker-full through the stroke, --marker-tail as it runs dry.
-     Text on it is --primary: 11.4:1 at full strength here, 5.9:1 in the dark
-     theme. RGB channels, so the strengths are plain alpha values. */
+  /* The marker is the one colour in the text: an amber highlighter stroke,
+     stronger here than in the dark theme so each reads as a pen on its own
+     page. Three strengths, as a felt-tip lays ink down: --marker-faint where
+     the pen lands and lifts, --marker-full through the stroke, --marker-tail
+     as it runs dry. Text on it is --primary. RGB channels, so the strengths
+     are plain alpha values. */
   --marker-faint: rgb(224 155 76 / 0.15);
   --marker-full: rgb(224 155 76 / 0.45);
   --marker-tail: rgb(224 155 76 / 0.3);
-  /* Accent dark enough for small text on the --code-bg panel (4.5:1+);
-     --accent itself is 4.42:1 there in the light theme. */
-  --accent-ink: #92400e;
-  /* Bold shares the marker's accent at text strength. In the light theme
-     that is --accent-ink: --accent would be 4.40:1 on the TL;DR and sidenote
-     panels. In the dark theme --accent itself is 6.5:1 or better. */
-  --marker-ink: var(--accent-ink);
 }
 
 :root[data-theme="dark"] {
-  /* The same amber as --accent here, at a strength the dark page needs. */
   --marker-faint: rgb(224 155 76 / 0.12);
   --marker-full: rgb(224 155 76 / 0.38);
   --marker-tail: rgb(224 155 76 / 0.26);
-  --accent-ink: var(--accent);
-  --marker-ink: var(--accent);
 }
 
 /* ---- 1. Highlights: the marker ----------------------------------------- */
@@ -150,11 +136,8 @@
   }
 }
 
-/* A highlight inside a link ([==x==](url)): the mark's ink replaces the link
-   colour, and the link's own underline is drawn in --accent-soft, 1.19:1
-   (light) and 1.36:1 (dark) on the mark wash. The mark draws its own
-   underline in its ink, at the inherited link offset, so the link still
-   reads as one. */
+/* A highlight inside a link ([==x==](url)): the mark draws its own underline
+   in its ink, so the link still reads as one on the amber. */
 .post-content.md-content a mark,
 .tldr a mark {
   text-decoration-line: underline;
@@ -165,17 +148,12 @@
 
 .post-content.md-content strong,
 .tldr strong {
-  font-weight: 600;
-  color: var(--marker-ink);
+  font-weight: 700;
+  color: var(--primary);
 }
 
-/* Bold keeps the colour of the surface it sits on wherever the accent ink
-   would be wrong: inside a link or a heading (their own colour), inside a
-   highlight (the mark ink; in forced colours that is MarkText, and
-   forced-color-adjust: none on the mark is inherited, so the accent would
-   otherwise survive on the system Mark colour), and inside a tooltip bubble,
-   whose own dark surface (sidenotes-tooltips.css) the accent ink was never
-   measured against. */
+/* Bold keeps the colour of the surface it sits on inside a link, a heading, a
+   highlight (MarkText in forced colours) and a tooltip's dark bubble. */
 .post-content.md-content a strong,
 .post-content.md-content :is(h1, h2, h3, h4, h5, h6) strong,
 .post-content.md-content mark strong,
@@ -185,9 +163,7 @@
   color: inherit;
 }
 
-/* A link inside a highlight takes the mark ink too: the accent link colour
-   is only 3.76:1 (light) and 4.10:1 (dark) on the mark wash. The underline,
-   in the same ink, is what still marks it as a link. */
+/* A link inside a highlight takes the mark's ink, underline included. */
 .post-content.md-content mark a,
 .tldr mark a {
   color: inherit;
@@ -196,8 +172,7 @@
 
 /* ---- 3. Blockquotes ----------------------------------------------------- */
 
-/* reading.css keeps the accent rule, colour and serif; only the italic goes.
-   Long italic passages are harder to read, and this one is synthesised. */
+/* PaperMod sets no style here; this guards against an inherited italic. */
 .post-content.md-content blockquote:not(.admonition) {
   font-style: normal;
 }
@@ -216,10 +191,13 @@
 }
 
 /* A heading belongs to the section below it: generous space above, tight
-   below. Size stays as reading.css sets it (25px). */
+   below. */
 .post-content.md-content h2 {
   margin-top: 3rem;
   margin-bottom: 1rem;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.3;
 }
 
@@ -227,8 +205,9 @@
 .post-content.md-content h3 {
   margin-top: 2.25rem;
   margin-bottom: 0.6rem;
-  font-size: 21px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.35;
 }
 
@@ -268,7 +247,6 @@
   border-inline-start: 3px solid var(--accent);
   border-radius: var(--radius);
   color: var(--content);
-  font-family: var(--serif);
   font-size: 18px;
   line-height: 1.6;
 }
@@ -277,11 +255,9 @@
    heading, so it stays out of the ToC and the outline. */
 .tldr-title {
   margin: 0 0 0.4rem;
-  font-family: var(--sans);
-  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: var(--accent-ink);
+  color: var(--accent);
 }
 
 .tldr-list {
@@ -298,21 +274,20 @@
 }
 
 .tldr a {
-  color: var(--accent-ink);
+  color: var(--accent);
   text-decoration: underline;
   text-decoration-color: var(--accent-soft);
   text-underline-offset: 0.2em;
 }
 
 .tldr a:hover {
-  text-decoration-color: var(--accent-ink);
+  text-decoration-color: var(--accent);
 }
 
 /* Inline code chips sit on the page tone, since the panel is --code-bg. */
 .tldr code {
   padding: 0.1em 0.3em;
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    monospace;
+  font-family: var(--mono);
   font-size: 0.85em;
   background: var(--theme);
   border-radius: 0.2rem;

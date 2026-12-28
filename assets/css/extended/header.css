@@ -1,0 +1,118 @@
+/* Site header (layouts/partials/header.html), after the Typo theme: the name in
+   large type, the menu underneath in monospace, wrapping on a phone. Also the
+   faded banner behind the top of the homepage. */
+
+.header {
+  max-width: calc(var(--main-width) + var(--gap) * 2);
+  margin: 0 auto;
+  padding: 2rem var(--gap) 0;
+}
+
+.header-title {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.header-menu {
+  margin-top: 0.75rem;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.header-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.header-menu a {
+  display: inline-block;
+  padding: 0.3rem 0;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-soft);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.header-menu a:hover {
+  text-decoration-color: currentColor;
+}
+
+.header-menu [aria-current="page"] {
+  font-weight: 700;
+}
+
+.header-menu .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 0.3rem;
+}
+
+/* The banner, as a backdrop for the top half of the homepage. It fades out
+   before the first grey text (the topic counts), and a wash of the page colour
+   dims it behind the reading column, so the faces show at the sides and the
+   bio stays readable.
+
+   The photo is dark, so each theme gets its own version from header.html: in
+   colour with the shadows lifted on white, where greyscale turned into a grey
+   haze, and in greyscale on black. */
+.home-banner {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(50vh, 27rem);
+  background: var(--banner-light) 50% 30% / cover;
+  opacity: 0.45;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent);
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+
+.home-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent calc(50% - 32rem),
+    var(--theme) calc(50% - 21rem),
+    var(--theme) calc(50% + 21rem),
+    transparent calc(50% + 32rem)
+  );
+  opacity: 0.7;
+}
+
+:root[data-theme="dark"] .home-banner {
+  background-image: var(--banner-dark);
+  opacity: 0.5;
+}
+
+:root[data-theme="dark"] .home-banner::after {
+  opacity: 0.65;
+}
+
+@media print, (prefers-contrast: more) {
+  .home-banner {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .header {
+    padding-top: 1.25rem;
+  }
+
+  .header-title {
+    font-size: 34px;
+  }
+
+  /* 44px or so of height per tap target in the wrapped menu. */
+  .header-menu a {
+    padding: 0.55rem 0;
+  }
+}

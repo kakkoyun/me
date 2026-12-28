@@ -134,7 +134,7 @@ This updates the `hugo-extended` pin in `mise.toml` and synchronizes `netlify.to
 ## What open source tools I have used to build this?
 
 * [Hugo](https://gohugo.io/overview/introduction/)
-* Theme [Hugo PaperMod](https://github.com/adityatelange/hugo-PaperMod)
+* Theme [Hugo PaperMod](https://github.com/adityatelange/hugo-PaperMod), with type and palette from [Typo](https://github.com/tomfran/typo)
 * [Netlify](https://netlify.com/) for hosting and deployment
 
 ## Can I copy the code for my own website?

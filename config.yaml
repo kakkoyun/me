@@ -68,7 +68,7 @@ module:
       target: assets/uploads
     # What this site takes from the Typo theme (themes/typo): its palette and
     # fonts, mounted where PaperMod's CSS bundle picks them up. The look itself
-    # is assets/css/extended/typo.css. For another palette, point the next line
+    # is assets/css/extended/reading.css and header.css. For another palette, point the next line
     # at any file in themes/typo/assets/css/colors/.
     - source: themes/typo/assets/css/colors/default.css
       target: assets/css/extended/00-typo-palette.css

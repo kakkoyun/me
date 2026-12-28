@@ -2,26 +2,8 @@
    site index in the footer. One text row (entry-row.html) everywhere, so a
    list looks the same wherever a reader meets it.
 
-   Colour rule: titles and labels are ink, dates and counts are grey, and
-   amber appears on hover and on explicit "more" links only. Depends on the
-   --accent / --serif / --sans custom properties in reading.css. */
-
-/* Header shares the reading column, so the logo and the text line up. */
-.header-nav {
-  max-width: calc(var(--main-width) + var(--gap) * 2);
-}
-
-.logo a {
-  font-size: 20px;
-}
-
-.menu {
-  column-gap: 18px;
-}
-
-.menu a {
-  font-size: 15px;
-}
+   As in the Typo theme, the date comes first in a fixed column and titles are
+   underlined ink. The monospace labels are set in reading.css. */
 
 .page-header h1 {
   font-size: 32px;
@@ -37,9 +19,8 @@
 
 .index-heading {
   margin: 0 0 0.5rem;
-  color: var(--secondary);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1.4;
 }
 
@@ -67,15 +48,13 @@
 /* ---- Homepage intro ------------------------------------------------------ */
 
 .home-intro {
-  margin-top: 1.5rem;
-  font-family: var(--serif);
-  font-size: 19px;
+  margin-top: 0.5rem;
+  font-size: 18px;
   line-height: 1.65;
 }
 
 .home-intro h1 {
   margin: 0 0 0.75rem;
-  font-family: var(--sans);
   font-size: 32px;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -83,8 +62,6 @@
 
 .home-intro p + p {
   margin-top: 0.75rem;
-  font-family: var(--sans);
-  font-size: 15px;
 }
 
 /* ---- Entry rows ---------------------------------------------------------- */
@@ -98,23 +75,35 @@
 .entry-row {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 0.45rem 0;
+  gap: 1rem;
+  padding: 0.3rem 0;
 }
 
 .entry-row__title {
-  font-family: var(--serif);
   font-size: 18px;
   line-height: 1.4;
 }
 
+.entry-row__title,
+.path__posts a,
+.topics a,
+.home-notes li a {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-soft);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
 .entry-row__title:hover,
 .entry-row__title:focus-visible,
-.path a:hover,
+.path__posts a:hover,
 .topics a:hover,
+.home-notes li a:hover {
+  text-decoration-color: currentColor;
+}
+
+.path__title a:hover,
 .site-index a:hover {
-  color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
@@ -130,13 +119,13 @@
 .entry-row__kind {
   margin-inline-start: 0.35rem;
   color: var(--secondary);
-  font-size: 13px;
 }
 
 .entry-row__date {
   flex: none;
+  order: -1;
+  width: 5rem;
   color: var(--secondary);
-  font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -148,7 +137,7 @@
   line-height: 1.5;
 }
 
-.home-notes p a {
+.home-notes > p a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
@@ -162,7 +151,6 @@
 
 .home-notes li {
   padding: 0.45rem 0;
-  font-family: var(--serif);
   font-size: 18px;
   line-height: 1.4;
 }
@@ -170,14 +158,6 @@
 .home-notes li p {
   color: inherit;
   font-size: inherit;
-}
-
-.home-notes li a {
-  text-decoration: none;
-}
-
-.home-notes li a:hover {
-  color: var(--accent);
 }
 
 /* ---- Topics -------------------------------------------------------------- */
@@ -188,14 +168,12 @@
   gap: 0.35rem 1.25rem;
   margin: 0;
   padding: 0;
-  font-size: 16px;
   line-height: 1.8;
   list-style: none;
 }
 
 .topics__count {
   color: var(--secondary);
-  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -209,8 +187,7 @@
   display: grid;
   grid-template-columns: 11rem 1fr;
   gap: 0.25rem 2rem;
-  padding: 1rem 0;
-  border-top: 1px solid var(--border);
+  padding: 0.5rem 0;
 }
 
 .path__title {
@@ -228,7 +205,6 @@
 .path__posts {
   margin: 0;
   padding: 0;
-  font-family: var(--serif);
   font-size: 17px;
   line-height: 1.4;
   list-style: none;
@@ -244,7 +220,6 @@
   max-width: calc(var(--main-width) + var(--gap) * 2);
   margin: 0 auto;
   padding: 0 var(--gap) 2rem;
-  font-size: 14px;
 }
 
 .site-index ul {
@@ -272,7 +247,7 @@
 
   /* Comfortable tap targets for one-line rows. */
   .entry-row {
-    padding: 0.6rem 0;
+    padding: 0.5rem 0;
   }
 
   .path__posts li {
