@@ -89,7 +89,7 @@ actions read their version straight out of mise.toml.
 
 ## Architecture
 
-- **Theme:** PaperMod git submodule at `themes/PaperMod/`. Never edit theme files directly; override via `layouts/` or `assets/css/extended/`.
+- **Theme:** PaperMod git submodule at `themes/PaperMod/`. Never edit theme files directly; override via `layouts/` or `assets/css/extended/`. It supplies the plumbing (search, archive, SEO head, base CSS); the look comes from [Typo](https://github.com/tomfran/typo), a second submodule at `themes/typo/`. Hugo does not load Typo as a theme: `module.mounts` in `config.yaml` picks its palette and fonts, and `assets/css/extended/typo.css` does the rest.
 - **Config:** Single `config.yaml` (not `hugo.toml`). All site params, menus, taxonomies, analytics, and comments config live here.
 - **Content:** Flat markdown files in `content/posts/`, `content/talks/`, `content/notes/`, plus standalone pages (`about.md`, `now.md`, etc.).
 - **Images:** Stored in `static/uploads/` and referenced as `/uploads/filename.jpeg`. That directory is mounted into `assets/` as well (`module.mounts` in `config.yaml`) so Hugo can process the same files it serves verbatim. No page bundles currently used. See Cover and Inline Image Conventions.
@@ -97,8 +97,8 @@ actions read their version straight out of mise.toml.
 
 ### Layout Overrides (over PaperMod)
 
-- `layouts/partials/extend_head.html` -- Injects markdown alternate links, Plausible analytics, Hakanai tracker
-- `layouts/partials/header.html` -- Custom mobile hamburger menu (replaces PaperMod default)
+- `layouts/partials/extend_head.html` -- Injects markdown alternate links, the body-font preload, Plausible analytics, Hakanai tracker
+- `layouts/partials/header.html` -- Typo's header: site name, then the `main` menu on a wrapping monospace line with the theme toggle. No script, no hamburger
 - `layouts/partials/comments.html` -- Giscus (GitHub Discussions) comment integration
 - `layouts/partials/author.html` -- Custom author bio partial
 - `layouts/index.html` -- The homepage: intro, topics, reading paths, recent posts, talks and notes, newsletter. Text only, no cover images. See Homepage Curation
@@ -122,6 +122,7 @@ actions read their version straight out of mise.toml.
 - `layouts/partials/functions/absolute-urls.html` -- Rewrites root-relative `href`/`src`/`srcset` in rendered HTML to absolute `https://kakkoyun.me/...` URLs. **Every feed runs its item HTML through it** (`rss.xml`, `index.substack.xml`, `index.feed.xml`, both `.Content` and `.Summary`), because feed HTML leaves the site: Hakanai mails the per-publication newsletter feed verbatim, and Gmail turned every relative link in The Unwind #3's email into `http:///x/`. `scripts/check-feed-links.sh` (in `verify-build.sh`) fails the build if a feed carries a root-relative URL again. Relative links in content stay fine; the feeds fix them on the way out
 - `layouts/partials/page-links.html` -- "Links to / Linked from" nav on posts/talks/newsletter singles, fed by the link index
 - `layouts/partials/tldr.html` -- TL;DR box from the optional `tldr` front matter list, rendered by `single.html` after the series nav and before the ToC. An `<aside>` named by a non-heading `<p>` label, so it stays out of the ToC; each item goes through `RenderString` (inline markdown)
+- `assets/css/extended/typo.css` -- The Typo look. Loads last, maps the site's colour tokens onto Typo's palette in both themes, and overrides the font, size and accent that `reading.css` sets. Change the palette by pointing the `00-typo-palette.css` mount at another file in `themes/typo/assets/css/colors/`
 - `assets/css/extended/readability.css` -- Readability layer over `reading.css`, which keeps the fonts, size, leading and measure: the highlighter marker (`<mark>`) and accent bold (`<strong>`), upright plain blockquotes, heading rhythm, a short accent `<hr>`, list spacing, the TL;DR box and a CSS-only reading progress bar (scroll-driven animation on the empty `.reading-progress` element `single.html` emits). Scoped to `.post-content.md-content`; it loads before `reading.css` in the alphabetical bundle and wins on specificity. Admonitions are deliberately left untouched
 - `layouts/_default/graph.html` + `layouts/_default/graph.json.json` -- `/graph/` content-graph page and its JSON endpoint (`/graph/index.json`); rendering via dependency-free canvas force sim in `assets/js/graph.js` (~5.5 KB minified, loads only on that page; wheel/pinch zoom, background-drag pan, keyboard-accessible view controls)
 - `layouts/robots.txt` -- Explicitly welcomes AI crawlers, references `llms.txt`

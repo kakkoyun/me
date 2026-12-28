@@ -46,7 +46,7 @@ cannot parse this Makefile.
 
 ## Hard rules
 
-- **Never edit** `themes/PaperMod/` (override in `layouts/` or
+- **Never edit** `themes/PaperMod/` or `themes/typo/` (override in `layouts/` or
   `assets/css/extended/`), `public/` (build output, gitignored), or the notes
   list between `<!-- NOTE-LIST:START -->` and `<!-- NOTE-LIST:END -->` in
   `content/notes/_index.md`, which a daily workflow owns.

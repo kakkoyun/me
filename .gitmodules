@@ -7,3 +7,6 @@
 [submodule "tools/humanizer"]
 	path = tools/humanizer
 	url = https://github.com/blader/humanizer.git
+[submodule "themes/typo"]
+	path = themes/typo
+	url = https://github.com/tomfran/typo.git

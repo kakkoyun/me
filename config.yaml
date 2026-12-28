@@ -66,6 +66,19 @@ module:
       target: assets
     - source: static/uploads
       target: assets/uploads
+    # What this site takes from the Typo theme (themes/typo): its palette and
+    # fonts, mounted where PaperMod's CSS bundle picks them up. The look itself
+    # is assets/css/extended/typo.css. For another palette, point the next line
+    # at any file in themes/typo/assets/css/colors/.
+    - source: themes/typo/assets/css/colors/default.css
+      target: assets/css/extended/00-typo-palette.css
+    - source: themes/typo/assets/css/fonts.css
+      target: assets/css/extended/00-typo-fonts.css
+    - source: themes/typo/static/fonts
+      target: static/fonts
+    # Listing any static mount drops Hugo's default one, so name it.
+    - source: static
+      target: static
 
 defaultContentLanguage: "en"
 buildDrafts: false
@@ -403,5 +416,7 @@ params:
   assets:
     favicon: "img/favicon.ico"
     theme_color: "#000000"
+  footer:
+    text: "Type and palette from [Typo](https://github.com/tomfran/typo)"
   label:
     text: "kakkoyun"
