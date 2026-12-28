@@ -26,7 +26,7 @@ jobs:
       - name: Install pinned ShellCheck (mise)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.3
+          version: 2026.12.18
           install_args: shellcheck
           cache_key_prefix: lint-shellcheck
 
@@ -87,7 +87,7 @@ jobs:
       - name: Install pinned actionlint and ShellCheck (mise)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.3
+          version: 2026.12.18
           install_args: "actionlint shellcheck"
           cache_key_prefix: lint-actionlint
 
@@ -139,7 +139,7 @@ jobs:
       - name: Install pinned shfmt (mise)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.3
+          version: 2026.12.18
           install_args: shfmt
           cache_key_prefix: lint-shfmt
 
