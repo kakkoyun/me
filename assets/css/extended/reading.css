@@ -6,15 +6,13 @@
 
    Pairs with:
      - layouts/partials/extend_head.html  (loads Source Serif 4 + Inter)
-     - layouts/_default/list.html         (emits the .entry-kicker line)
 
    What it changes:
-     1. Serif body for long-form reading (post + summaries); sans stays on
+     1. Serif body for long-form reading; sans stays on
         UI, nav and headings.
      2. Narrower measure (~68 chars) + larger type and looser leading.
-     3. A single warm accent (amber) for links, active nav, blockquote rule,
-        and the list kickers.
-     4. Post list de-boxed: bordered cards -> clean divided list.
+     3. A single warm accent (amber), for links and the blockquote rule. Titles
+        and meta lines stay in ink, so amber always means "you can click this".
 */
 
 :root {
@@ -78,13 +76,6 @@
     monospace;
 }
 
-/* Summaries on list/home entries: quiet serif, a touch smaller. */
-.entry-content {
-  font-family: var(--serif);
-  font-size: 17px;
-  line-height: 1.6;
-}
-
 /* ---- Accent -------------------------------------------------------------- */
 
 .post-content a {
@@ -125,62 +116,10 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* ---- Post list: de-box into a clean divided list ------------------------ */
-
-.post-entry,
-.first-entry {
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 20px 0;
-  margin: 0;
-  min-height: 0;
-}
-
-.post-entry:hover,
-.first-entry:hover {
-  transform: none;
-}
-
-.entry-header h2 {
-  font-size: 22px;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-/* The category · date · reading-time kicker emitted by list.html. */
-.entry-kicker {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 6px;
-}
-
-.entry-kicker time {
-  color: var(--secondary);
-}
-
-/* Section labels on the homepage ("Recent Posts" etc). */
-.home-info + * .page-header h2,
-.page-header h2 {
-  letter-spacing: -0.01em;
-}
-
 @media (max-width: 768px) {
   .post-content {
     font-size: 18px;
   }
-}
-
-/* Kicker is the single meta line on list/home cards — hide the duplicate
-   footer meta (post_meta.html re-emits date + reading time below the card). */
-.post-entry .entry-footer,
-.first-entry .entry-footer {
-  display: none;
 }
 
 /* Warm the list/section/search pages too. PaperMod gives `body.list` a

@@ -1,0 +1,15 @@
+{{- /* Site index at the foot of every page: menu.footer from config.yaml, then
+       the social links as plain text. PaperMod calls this partial right after
+       its own footer. */ -}}
+<nav class="site-index" aria-label="More on this site">
+  <ul>
+    {{- range site.Menus.footer }}
+    <li><a href="{{ .URL | relLangURL }}">{{ .Name }}</a></li>
+    {{- end }}
+  </ul>
+  <ul>
+    {{- range site.Params.socialIcons }}
+    <li><a href="{{ .url }}" rel="me noopener">{{ .title | default .name }}</a></li>
+    {{- end }}
+  </ul>
+</nav>

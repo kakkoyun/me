@@ -9,20 +9,20 @@
 <nav class="page-links" aria-label="Connected pages">
   {{- with $outgoing }}
   <div class="page-links__group">
-    <h3 class="page-links__heading">Links to</h3>
+    <h2 class="index-heading">Links to</h2>
     <ul class="page-links__list">
       {{- range sort . "Title" }}
-      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+      <li><a href="{{ .RelPermalink }}">{{ strings.TrimPrefix "talk: " .Title }}</a></li>
       {{- end }}
     </ul>
   </div>
   {{- end }}
   {{- with $incoming }}
   <div class="page-links__group">
-    <h3 class="page-links__heading">Linked from</h3>
+    <h2 class="index-heading">Linked from</h2>
     <ul class="page-links__list">
       {{- range sort . "Title" }}
-      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+      <li><a href="{{ .RelPermalink }}">{{ strings.TrimPrefix "talk: " .Title }}</a></li>
       {{- end }}
     </ul>
   </div>

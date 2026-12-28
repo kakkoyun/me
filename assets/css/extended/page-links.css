@@ -6,9 +6,7 @@
    mode adapt. */
 
 .page-links {
-  margin: var(--content-gap) 0 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
+  margin: 2rem 0 0;
 }
 
 @media (min-width: 768px) {
@@ -21,15 +19,6 @@
   .page-links__group {
     flex: 1 1 240px;
   }
-}
-
-.page-links__heading {
-  display: block;
-  font-size: 0.8em;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--secondary);
-  margin: 0 0 0.5rem;
 }
 
 .page-links__list {
@@ -45,15 +34,10 @@
 
 .page-links__list a {
   color: var(--secondary);
-  text-decoration: underline;
-  text-decoration-color: var(--tertiary);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
   transition: color 0.15s ease;
 }
 
 .page-links__list a:hover,
 .page-links__list a:focus-visible {
-  color: var(--primary);
-  text-decoration-color: var(--primary);
+  color: var(--accent);
 }

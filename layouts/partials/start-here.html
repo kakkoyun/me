@@ -1,129 +1,40 @@
-{{- /*
-  "Start Here" homepage cards: curated reading paths in a carousel the
-  reader moves, driven by site.Params.startHere (config.yaml documents the
-  config shape).
+{{- /* "Start here" on the homepage: curated reading paths, one row per topic,
+       driven by site.Params.startHere (config.yaml documents the shape).
 
-  `posts` entries are permalinks resolved via site.GetPage, so card titles
-  never drift from the pages themselves; a {title, url} map entry is the
-  escape hatch for external links (guest posts on other blogs). A path that
-  does not resolve fails the build rather than silently dropping an item.
-  Self-guards when startHere.enabled is false.
+       `posts` entries are permalinks resolved via site.GetPage, so titles never
+       drift from the pages themselves; a {title, url} map entry is the escape
+       hatch for external links (guest posts on other blogs). A path that does
+       not resolve fails the build rather than silently dropping an item.
+       `postsPerPath` caps how many show; the title links to the full path.
 
-  The carousel is CSS scroll-snap plus a small inline script (~20 lines,
-  below the markup). The controls (edge arrows, dots) are button elements —
-  never anchor links — so nothing in this widget can scroll the page;
-  anchor navigation is also what would force-align a slide to the viewport
-  top. They are hidden until the script boots: without JS the first card
-  renders as static content. With JS the arrows, dots and the Left/Right
-  arrow keys move it, and nothing else does: it never advances on a timer.
-  Content that moves by itself pulls a distractible reader's eye away from
-  what they are reading (WCAG 2.2.2, Pause, Stop, Hide), so there is no
-  auto-advance to pause in the first place. Under prefers-reduced-motion a
-  move jumps instead of gliding.
-*/ -}}
+       Every path is visible at once. This used to be a carousel, which hid two
+       of the three paths behind a control most readers never press. */ -}}
 {{- $sh := site.Params.startHere -}}
 {{- if $sh.enabled -}}
-<section class="start-here">
-  <header class="page-header">
-    <h2>Start Here</h2>
-  </header>
-  {{- with $sh.intro }}
-  <p class="start-here-intro">{{ . }}</p>
-  {{- end }}
-  <div class="start-here-viewport">
-    <div class="start-here-carousel" role="region" aria-roledescription="carousel" aria-label="Start Here reading paths">
-      {{- range $i, $group := $sh.groups }}
-      <section class="start-here-card start-here-slide"
-        aria-roledescription="slide" aria-label="{{ add $i 1 }} of {{ len $sh.groups }}: {{ $group.title }}">
-        <h3 class="start-here-card-title">{{ $group.title }}</h3>
-        {{- with $group.tagline }}
-        <p class="start-here-card-tagline">{{ . }}</p>
-        {{- end }}
-        <ul class="start-here-card-posts">
-          {{- range $group.posts }}
-          {{- if reflect.IsMap . -}}
-          {{- if strings.HasPrefix .url "http" }}
-          <li><a href="{{ .url }}" rel="noopener">{{ .title }}</a></li>
-          {{- else }}
-          <li><a href="{{ .url }}">{{ .title }}</a></li>
-          {{- end -}}
-          {{- else -}}
-          {{- with site.GetPage . }}
-          <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
-          {{- else -}}
-          {{- errorf "startHere: no page found for %q in the %q card (check config.yaml)" . $group.title -}}
-          {{- end -}}
-          {{- end -}}
-          {{- end }}
-        </ul>
-        <footer class="start-here-card-links">
-          {{- with $group.pathUrl }}
-          <a href="{{ . }}">Reading path</a>
-          {{- end -}}
-          {{- if and $group.pathUrl $group.moreUrl }} · {{ end -}}
-          {{- with $group.moreUrl }}
-          <a href="{{ . }}">{{ $group.moreLabel | default "All posts" }}</a>
-          {{- end }}
-        </footer>
-      </section>
+<section class="index-section start-here" aria-labelledby="start-here">
+  <h2 id="start-here" class="index-heading">Start here</h2>
+  {{- range $group := $sh.groups }}
+  <div class="path">
+    <div class="path__about">
+      <h3 class="path__title"><a href="{{ $group.pathUrl | default $group.moreUrl }}">{{ $group.title }}</a></h3>
+      {{- with $group.tagline }}
+      <p class="path__tagline">{{ . }}</p>
       {{- end }}
     </div>
-    {{- /* Buttons, not anchors: nothing here may scroll the page. Hidden
-      until the script boots so a no-JS reader never sees dead controls. */ -}}
-    <button class="start-here-arrow start-here-prev" type="button" aria-label="Previous card" hidden>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
-    </button>
-    <button class="start-here-arrow start-here-next" type="button" aria-label="Next card" hidden>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 18l6-6-6-6" />
-      </svg>
-    </button>
+    <ul class="path__posts">
+      {{- range first ($sh.postsPerPath | default 3) $group.posts }}
+      {{- if reflect.IsMap . }}
+      <li><a href="{{ .url }}"{{ if strings.HasPrefix .url "http" }} rel="noopener"{{ end }}>{{ .title }}</a></li>
+      {{- else }}
+      {{- with site.GetPage . }}
+      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+      {{- else }}
+      {{- errorf "startHere: no page found for %q in the %q group (check config.yaml)" . $group.title }}
+      {{- end }}
+      {{- end }}
+      {{- end }}
+    </ul>
   </div>
-  <div class="start-here-dots">
-    {{- range $i, $group := $sh.groups }}
-    {{- if eq $i 0 }}
-    <button class="start-here-dot" type="button" aria-label="Show the {{ $group.title }} path" aria-current="true" hidden></button>
-    {{- else }}
-    <button class="start-here-dot" type="button" aria-label="Show the {{ $group.title }} path" hidden></button>
-    {{- end }}
-    {{- end }}
-  </div>
-  <p class="start-here-cta">
-    If any of these land, the <a href="/newsletter/">newsletter</a> brings the
-    next ones to your inbox.
-  </p>
+  {{- end }}
 </section>
-{{- /* Inside the partial on purpose: a disabled section must not leave a stray rule. */ -}}
-<hr class="home-divider"/>
-<script>
-(() => {
-  const c = document.querySelector('.start-here-carousel');
-  const dots = Array.from(document.querySelectorAll('.start-here-dot'));
-  const n = dots.length;
-  if (!c || !n) return;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const index = () => Math.round(c.scrollLeft / c.clientWidth);
-  const sync = () => {
-    const i = index();
-    dots.forEach((d, k) => (k === i) ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
-  };
-  /* scrollTo on the carousel only — the page never moves. */
-  const go = (i) => c.scrollTo({ left: i * c.clientWidth, behavior: reduced.matches ? 'auto' : 'smooth' });
-  /* Reveal every control at once; they all hide until the script boots. */
-  document.querySelectorAll('.start-here-arrow, .start-here-dot').forEach((el) => { el.hidden = false; });
-  document.querySelector('.start-here-prev').addEventListener('click', () => go((index() + n - 1) % n));
-  document.querySelector('.start-here-next').addEventListener('click', () => go((index() + 1) % n));
-  c.addEventListener('scroll', sync, { passive: true });
-  dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
-  document.querySelector('.start-here').addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    go((index() + (e.key === 'ArrowRight' ? 1 : n - 1)) % n);
-  });
-})();
-</script>
 {{- end -}}

@@ -1,0 +1,19 @@
+{{- /* "Keep reading": up to three pages on the same topics, for posts and
+       talks. Matching is configured under `related` in config.yaml. Pages this
+       one already links to or from are left out, because page-links.html lists
+       them directly below. */ -}}
+{{- if in (slice "posts" "talks") .Section }}
+{{- $idx := partialCached "functions/link-index.html" site }}
+{{- $linked := union (index $idx.incoming .RelPermalink | default slice) (index $idx.outgoing .RelPermalink | default slice) }}
+{{- $pool := where site.RegularPages "Section" "in" (slice "posts" "talks") }}
+{{- with first 3 (complement $linked ($pool.Related .)) }}
+<nav class="related" aria-labelledby="related-heading">
+  <h2 id="related-heading" class="index-heading">Keep reading</h2>
+  <ul class="entry-rows">
+    {{- range . }}
+    {{ partial "entry-row.html" (dict "page" . "date" "Jan 2006" "kind" true) }}
+    {{- end }}
+  </ul>
+</nav>
+{{- end }}
+{{- end }}

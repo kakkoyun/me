@@ -1,0 +1,24 @@
+{{- /* One line of any list on the site: title, optional description, date.
+
+       Params (dict):
+         page  the page to render
+         date  Go date layout for the visible date; empty hides it
+         desc  true to show the page description under the title
+         kind  true to label talks, for lists that mix posts and talks
+
+       Talk titles carry a "talk: " prefix in front matter. It is noise in a
+       list that is already headed "Talks", so it is dropped here and replaced
+       by the label where the list is mixed. */ -}}
+{{- $p := .page -}}
+<li class="entry-row">
+  <div class="entry-row__text">
+    <a class="entry-row__title" href="{{ $p.RelPermalink }}">{{ strings.TrimPrefix "talk: " $p.Title }}</a>
+    {{- if and .kind (eq $p.Section "talks") }} <span class="entry-row__kind">Talk</span>{{ end }}
+    {{- if .desc }}{{ with $p.Description }}
+    <p class="entry-row__desc">{{ . }}</p>
+    {{- end }}{{ end }}
+  </div>
+  {{- if .date }}{{ with $p.Date }}
+  <time class="entry-row__date" datetime="{{ .Format "2006-01-02" }}">{{ .Format $.date }}</time>
+  {{- end }}{{ end }}
+</li>

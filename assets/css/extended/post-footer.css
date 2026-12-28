@@ -38,3 +38,10 @@
   border-top: 1px solid var(--border);
   padding-top: 1.5rem;
 }
+
+/* Share row: icons on the page, not in a filled panel. */
+.share-buttons {
+  padding-inline: 0;
+  background: none;
+  border: 0;
+}

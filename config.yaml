@@ -70,10 +70,6 @@ module:
 defaultContentLanguage: "en"
 buildDrafts: false
 
-pagination:
-  pagerSize: 5
-
-
 outputFormats:
   markdown:
     name: markdown
@@ -152,49 +148,71 @@ markup:
         mark:
           enable: true
 menu:
+  # Header: the six things a reader comes for. Everything else is in `footer`,
+  # rendered on every page by partials/extend_footer.html, so nothing is orphaned.
   main:
-    - name: "Now"
-      weight: 10
-      url: "/now/"
-    - name: "About"
-      weight: 11
-      url: "/about/"
-    # - name: "Uses"
-    #   weight: 12
-    #   url: "/uses/"
     - name: "Blog"
-      weight: 20
+      weight: 10
       url: "/posts/"
-    # - name: "Open Source"
-    #   weight: 30
-    #   url: "/open_source/"
     - name: "Talks"
-      weight: 40
-      url: "/categories/talks"
-    # - name: "Stats"
-    #   weight: 50
-    #   url: "/stats/"
+      weight: 20
+      url: "/talks/"
     - name: "Newsletter"
-      weight: 70
+      weight: 30
       url: "/newsletter/"
     - name: "Notes"
-      weight: 80
+      weight: 40
       url: "/notes/"
-    # - name: "Sponsorship"
-    #   weight: 90
-    #   url: "/sponsorship/"
-    - name: "Misc"
-      weight: 100
-      url: "/misc/"
-    # - name: "Archives"
-    #   weight: 101
-    #   url: "/archives/"
-    - name: "Graph"
-      weight: 101
-      url: "/graph/"
+    - name: "About"
+      weight: 50
+      url: "/about/"
     - name: "Search"
-      weight: 102
+      weight: 60
       url: "/search/"
+  footer:
+    - name: "Start here"
+      weight: 10
+      url: "/start-here/"
+    - name: "All topics"
+      weight: 20
+      url: "/tags/"
+    - name: "Archive"
+      weight: 30
+      url: "/archives/"
+    - name: "Graph"
+      weight: 40
+      url: "/graph/"
+    - name: "Now"
+      weight: 50
+      url: "/now/"
+    - name: "Open source"
+      weight: 60
+      url: "/open_source/"
+    - name: "Uses"
+      weight: 70
+      url: "/uses/"
+    - name: "Misc"
+      weight: 80
+      url: "/misc/"
+    - name: "Sponsor"
+      weight: 90
+      url: "/sponsorship/"
+
+# "Keep reading" on posts and talks (partials/related.html). Tags and series do
+# the matching. cardinalityThreshold drops any tag on more than half the pages:
+# `blog` is on every post, so it says nothing about what two posts share.
+related:
+  threshold: 20
+  includeNewer: true
+  toLower: true
+  indices:
+    - name: series
+      weight: 100
+    - name: tags
+      weight: 80
+      cardinalityThreshold: 50
+    - name: date
+      weight: 10
 
 taxonomies:
   category: "categories"
@@ -247,29 +265,39 @@ params:
   hideMetadata: false
   hideSummary: false
   dateFormat: "January 2, 2006"
-  homeInfoParams:
-    content: "If you like my work, let's stay in touch!"
   mainSections:
     - posts
     - notes
     - talks
   tocOpen: false
   showToc: false
-  # The "Most Recent Issues" / "Recent Notes" columns; either set to
-  # false drops that whole column from the homepage.
-  showRecentNotes: true
-  showRecentNewsletters: true
-  recentNewslettersCount: 3
+  # How many rows each homepage list shows (layouts/index.html).
+  homeRecentPosts: 6
+  homeRecentTalks: 4
 
-  # Homepage "Start Here" cards, rendered by partials/start-here.html.
-  # enabled: false removes the section. Each group is a card: `posts` lists
+  # Topic links shown on the homepage and above the /posts/ list, in this
+  # order, each with its post count. Every entry must be an existing tag: a
+  # typo fails the build. Rendered by partials/topics.html.
+  topics:
+    - go
+    - ebpf
+    - profiling
+    - performance
+    - observability
+    - opentelemetry
+    - prometheus
+    - open-source
+    - career
+
+  # Homepage "Start here" reading paths, rendered by partials/start-here.html.
+  # enabled: false removes the section. Each group is one row: `posts` lists
   # permalinks (a {title, url} map entry links out, e.g. a guest post),
   # `moreUrl` points at an existing topic page, `pathUrl` at the matching
   # /start-here/ anchor. Curation rules: CLAUDE.md, "Homepage Curation".
   startHere:
     enabled: true
-    intro: "New here? Three paths through the archive. Pick the one that
-      matches whatever dragged you in."
+    # Rows shown per path; the rest are one click away on /start-here/.
+    postsPerPath: 3
     groups:
       - title: Go
         tagline: Making Go fast, and proving it with numbers.
@@ -311,7 +339,9 @@ params:
   showReadingTime: true
   showBreadCrumbs: false
   showCodeCopyButtons: true
-  showWordCount: true
+  showWordCount: false
+  # One author, and the whole site carries the name; the meta line can skip it.
+  hideAuthor: true
   showFullTextinRSS: true
   showRssButtonInSectionTermList: true
   comments: true
@@ -331,6 +361,7 @@ params:
     appendFilePath: true
   socialIcons:
     - name: "Github"
+      title: "GitHub"
       url: "https://github.com/kakkoyun"
     - name: "LinkedIn"
       url: "https://linkedin.com/in/kakkoyun"
@@ -345,8 +376,10 @@ params:
     - name: "Medium"
       url: "https://medium.com/@kakkoyun/"
     - name: "stackoverflow"
+      title: "Stack Overflow"
       url: "https://stackoverflow.com/users/1113525/kemal-akkoyun"
     - name: "ycombinator"
+      title: "Hacker News"
       url: "https://news.ycombinator.com/user?id=kakkoyun"
     - name: "RSS"
       url: "https://kakkoyun.me/index.xml"
@@ -372,5 +405,3 @@ params:
     theme_color: "#000000"
   label:
     text: "kakkoyun"
-    icon: "img/favicon-64x64.png"
-    icon_height: "64"

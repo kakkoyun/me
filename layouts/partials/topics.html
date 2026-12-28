@@ -1,0 +1,14 @@
+{{- /* Topic links with post counts, from site.Params.topics (config.yaml).
+       A topic that is not an existing tag fails the build, so a renamed tag
+       cannot leave a dead link behind. */ -}}
+<ul class="topics">
+  {{- range site.Params.topics }}
+  {{- $name := . }}
+  {{- with site.GetPage (printf "/tags/%s" $name) }}
+  <li><a href="{{ .RelPermalink }}">{{ default $name .Params.linkTitle }}</a> <span class="topics__count">{{ len .Pages }}</span></li>
+  {{- else }}
+  {{- errorf "topics: no tag page for %q (check params.topics in config.yaml)" $name }}
+  {{- end }}
+  {{- end }}
+  <li><a href="/tags/">all topics</a></li>
+</ul>

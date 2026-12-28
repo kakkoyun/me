@@ -16,8 +16,12 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--secondary);
   margin-bottom: 0.9rem;
+}
+
+.post-kicker a:hover {
+  color: var(--accent);
 }
 
 .post-header .breadcrumbs {
@@ -32,19 +36,6 @@
 
 .breadcrumbs a {
   color: var(--accent);
-}
-
-/* ---- Pagination --------------------------------------------------------- */
-
-.pagination .prev,
-.pagination .next {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.page-footer .pagination {
-  border-top: 1px solid var(--border);
-  padding-top: 1rem;
 }
 
 /* ---- Tag / category cloud (terms.html) ---------------------------------- */

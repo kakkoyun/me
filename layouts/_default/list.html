@@ -1,14 +1,13 @@
+{{- /* Section and term lists (/posts/, /talks/, /tags/go/, ...). Override of
+       PaperMod's list.html: every entry on one page, grouped by year, as text
+       rows from partials/entry-row.html. No pagination and no cover images: the
+       archive is small enough to scan, and find-in-page works on all of it.
+       The homepage has its own template, layouts/index.html. */ -}}
 {{- define "main" }}
-
-{{- if (and site.Params.profileMode.enabled .IsHome) }}
-{{- partial "index_profile.html" . }}
-{{- else }} {{/* if not profileMode */}}
-
-{{- if not .IsHome | and .Title }}
 <header class="page-header">
   {{- partial "breadcrumbs.html" . }}
   <h1>
-    {{ .Title }}
+    {{ default .Title .Params.linkTitle }}
     {{- if and (or (eq .Kind `term`) (eq .Kind `section`)) (.Param "ShowRssButtonInSectionTermList") }}
     {{- with .OutputFormats.Get "rss" }}
     <a href="{{ .RelPermalink }}" title="RSS" aria-label="RSS">
@@ -28,7 +27,6 @@
   </div>
   {{- end }}
 </header>
-{{- end }}
 
 {{- if .Content }}
 <div class="md-content">
@@ -38,159 +36,22 @@
 </div>
 {{- end }}
 
-{{- $pages := union .RegularPages .Sections }}
-
-{{- if .IsHome }}
-{{- $pages = where site.RegularPages "Type" "in" site.Params.mainSections }}
-{{- $pages = where $pages "Params.hiddenInHomeList" "!=" "true"  }}
-{{- end }}
-
-{{- if .Param "hideAutoList" }}
-{{- $pages = slice }}
-{{- end }}
-
-{{- $paginator := .Paginate $pages }}
-
-{{- if and .IsHome site.Params.homeInfoParams (eq $paginator.PageNumber 1) }}
-{{- partial "home_info.html" . }}
-{{- $recentNotes := "" }}
-{{- if site.Params.showRecentNotes }}
-{{- $recentNotes = site.GetPage "notes/_index.md" }}
-{{- end }}
-{{- $newsletters := slice }}
-{{- if site.Params.showRecentNewsletters }}
-{{- $count := site.Params.recentNewslettersCount | default 5 }}
-{{- $newsletters = where site.RegularPages "Section" "newsletter" }}
-{{- $newsletters = sort $newsletters "Date" "desc" }}
-{{- $newsletters = first $count $newsletters }}
-{{- end }}
-{{- if or $recentNotes $newsletters }}
-<br/>
-<hr class="home-divider"/>
-<div class="home-columns">
-  {{- if $newsletters }}
-  <section class="home-column">
-    <header class="page-header">
-      <h2>Most Recent Issues</h2>
-    </header>
-    <div class="post-content recent-issues-container">
-      <p>Latest issues across all <a href="/newsletter/">newsletters</a>.</p>
-      <ul>
-        {{- range $newsletters }}
-        <li>
-          <a href="{{ .Permalink }}">{{ .Title }}</a>
-          {{- with .Parent }}{{ if ne .Kind "home" }} · <em>{{ .Title }}</em>{{ end }}{{- end -}}
-          {{- with .Date }} &#183; <time datetime="{{ .Format `2006-01-02` }}">{{ .Format site.Params.dateFormat }}</time>{{- end -}}
-        </li>
-        {{- end }}
-      </ul>
-    </div>
-  </section>
-  {{- end }}
-  {{- if $recentNotes }}
-  <section class="home-column">
-    <header class="page-header">
-      <h2>Recent Notes</h2>
-    </header>
-    <div class="post-content recent-notes-container">
-      {{ $recentNotes.Content }}
-    </div>
-  </section>
-  {{- end }}
-</div>
-{{- end }}
+{{- if eq .RelPermalink "/posts/" }}
+{{ partial "topics.html" . }}
 {{- end }}
 
 {{- if not (.Param "hideAutoList") }}
-<hr class="home-divider"/>
-
-{{- if and .IsHome (eq $paginator.PageNumber 1) }}
-{{- /* Curated reading paths; content and toggle live in site.Params.startHere. */ -}}
-{{- partial "start-here.html" . }}
-
-<header class="page-header">
-  <h2>Recent Posts</h2>
-</header>
-{{- end }}
-{{- end }}
-
-{{- $term := .Data.Term }}
-{{- range $index, $page := $paginator.Pages }}
-
-{{- $class := "post-entry" }}
-
-{{- $user_preferred := or site.Params.disableSpecial1stPost site.Params.homeInfoParams }}
-{{- if (and $.IsHome (eq $paginator.PageNumber 1) (eq $index 0) (not $user_preferred)) }}
-{{- $class = "first-entry" }}
-{{- else if $term }}
-{{- $class = "post-entry tag-entry" }}
-{{- end }}
-
-
-<article class="{{ $class }}">
-  {{- $isHidden := (.Param "cover.hiddenInList") | default (.Param "cover.hidden") | default false }}
-  {{- partial "cover.html" (dict "cxt" . "IsSingle" false "isHidden" $isHidden) }}
-  <header class="entry-header">
-    {{- /* Reading-first kicker: category · date · reading time above the title.
-           Styled by assets/css/extended/reading.css (.entry-kicker). */ -}}
-    {{- $cats := .GetTerms "categories" }}
-    {{- if not (.Param "hideMeta") }}
-    <div class="entry-kicker">
-      {{- with $cats }}{{ (index . 0).LinkTitle }} · {{ end -}}
-      {{- with .Date }}<time datetime="{{ .Format `2006-01-02` }}">{{ .Format site.Params.dateFormat }}</time>{{- end -}}
-      {{- if (and (.Param "ShowReadingTime") .ReadingTime) }} · {{ .ReadingTime }} min{{ end -}}
-    </div>
+{{- /* Label talks only where the list mixes them with posts. */ -}}
+{{- $mixed := eq .Kind "term" }}
+{{- range .RegularPages.GroupByDate "2006" }}
+<section class="index-section" aria-labelledby="y{{ .Key }}">
+  <h2 id="y{{ .Key }}" class="index-heading">{{ .Key }}</h2>
+  <ul class="entry-rows">
+    {{- range .Pages }}
+    {{ partial "entry-row.html" (dict "page" . "date" "2 Jan" "desc" true "kind" $mixed) }}
     {{- end }}
-    <h2 class="entry-hint-parent">
-      {{- .Title }}
-      {{- if .Draft }}
-      <span class="entry-hint" title="Draft">
-        <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" fill="currentColor">
-          <path
-            d="M160-410v-60h300v60H160Zm0-165v-60h470v60H160Zm0-165v-60h470v60H160Zm360 580v-123l221-220q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q9 9 13 20t4 22q0 11-4.5 22.5T862.09-380L643-160H520Zm300-263-37-37 37 37ZM580-220h38l121-122-18-19-19-18-122 121v38Zm141-141-19-18 37 37-18-19Z" />
-        </svg>
-      </span>
-      {{- end }}
-    </h2>
-  </header>
-  {{- if (ne (.Param "hideSummary") true) }}
-  <div class="entry-content">
-    <p>{{ .Summary | plainify | htmlUnescape }}{{ if .Truncated }}...{{ end }}</p>
-  </div>
-  {{- end }}
-  {{- if not (.Param "hideMeta") }}
-  <footer class="entry-footer">
-    {{- partial "post_meta.html" . -}}
-  </footer>
-  {{- end }}
-  <a class="entry-link" aria-label="post link to {{ .Title | plainify }}" href="{{ .Permalink }}"></a>
-</article>
-{{- end }}
-
-{{- if not .IsHome }}
-{{- if gt $paginator.TotalPages 1 }}
-<footer class="page-footer">
-  <nav class="pagination">
-    {{- if $paginator.HasPrev }}
-    <a class="prev" href="{{ $paginator.Prev.URL | absURL }}">
-      «&nbsp;{{ i18n "prev_page" }}&nbsp;
-      {{- if (.Param "ShowPageNums") }}
-      {{- sub $paginator.PageNumber 1 }}/{{ $paginator.TotalPages }}
-      {{- end }}
-    </a>
-    {{- end }}
-    {{- if $paginator.HasNext }}
-    <a class="next" href="{{ $paginator.Next.URL | absURL }}">
-      {{- i18n "next_page" }}&nbsp;
-      {{- if (.Param "ShowPageNums") }}
-      {{- add 1 $paginator.PageNumber }}/{{ $paginator.TotalPages }}
-      {{- end }}&nbsp;»
-    </a>
-    {{- end }}
-  </nav>
-</footer>
+  </ul>
+</section>
 {{- end }}
 {{- end }}
-{{- end }}{{/* end profileMode */}}
-
 {{- end }}{{- /* end main */ -}}
